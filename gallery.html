@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>冬夜图览 · 霍格沃茨 2.0</title><link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}html,body{margin:0;background:#060e18;color:#f9ecda;font:14px "Microsoft YaHei","PingFang SC",sans-serif}
+body{height:100vh;height:100dvh;display:flex;flex-direction:column}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:17px 4vw;background:#091322}
+header{border-bottom:1px solid #edc58436}a,button{color:#e4c69b;text-decoration:none;font:inherit;background:none;border:0;cursor:pointer}
+h1{font:20px STZhongsong,SimSun,serif;letter-spacing:.14em;margin:0}h1 span{font:10px Georgia;letter-spacing:.24em;color:#d6b985;margin-left:13px}header a{font-size:13px}
+figure{margin:0;position:relative;flex:1;min-height:0;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse,#1d2b3c,#070d16)}
+img{display:block;width:100%;height:100%;object-fit:contain;position:absolute;inset:0;z-index:-1}
+figure button{position:absolute;top:48%;left:2vw;border:1px solid #f4deb55e;background:#061122aa;border-radius:50%;height:44px;width:44px;font:30px Georgia,serif;color:#f9e8c8}
+#next{left:auto;right:2vw}figcaption{position:absolute;bottom:0;left:0;padding:52px 5vw 3vh;width:100%;background:linear-gradient(transparent,#050b16e6);pointer-events:none;text-shadow:0 2px 8px #000}
+small{color:#e9c484;font:11px Georgia;letter-spacing:.23em}h2{margin:8px 0;font:clamp(24px,3vw,40px) STZhongsong,SimSun,serif;letter-spacing:.13em}
+p{margin:0;color:#d9dbe1;font-size:12px;line-height:1.75}
+nav{display:flex;gap:7px;overflow-x:auto;max-width:100%;margin:auto;padding:4px 0 8px;scrollbar-width:thin}
+nav a{flex-shrink:0;font-size:13px;color:#e7dfd5;padding:10px 13px;border:1px solid transparent;border-radius:6px}
+i{font:italic 12px Georgia;margin-right:7px;color:#c8a979}
+a:hover,button:hover{color:white;text-shadow:0 0 10px #ffd383}
+nav a[aria-current=true]{background:#e7c694;color:#141925}nav a[aria-current=true] i{color:#694923}
+#fault{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);max-width:80%;text-align:center}
+#fault a{display:block;padding:12px}
+@media(max-width:720px){h1 span{display:none}header{padding:15px 5vw}footer{padding:10px}nav a{padding:9px}figure button{height:34px;width:34px;top:49%;font-size:24px}figcaption{padding-bottom:5vh}}
+</style></head>
+<body><header><h1>冬夜图览<span>WINTER &nbsp; / &nbsp; 2.0</span></h1><a id="return" href="./">进入三维漫游　↗</a></header>
+<figure><img id="photo" alt="黑湖雪夜" src="img/map-ea20d961c77081b7.jpg"><button aria-label="上一景" id="prev">‹</button><button aria-label="下一景" id="next">›</button>
+<div id="fault" hidden>这张图还没有保存到设备，恢复网络后可重试。<a href="">重新载入</a></div>
+<figcaption aria-live="polite"><small id="en">HOGWARTS CASTLE</small><h2 id="place">黑湖雪夜</h2><p id="note">城堡与八处地标的静态图览</p></figcaption></figure>
+<footer><nav aria-label="选择地点"><a data-room="map" href="#map"><i>00</i>黑湖雪夜</a><a data-room="greathall" href="#greathall"><i>01</i>大礼堂</a><a data-room="grandtower" href="#grandtower"><i>02</i>大理石主塔</a><a data-room="astronomy" href="#astronomy"><i>03</i>天文塔</a><a data-room="viaduct" href="#viaduct"><i>04</i>高架石桥</a><a data-room="clocktower" href="#clocktower"><i>05</i>钟楼</a><a data-room="boathouse" href="#boathouse"><i>06</i>黑湖船屋</a><a data-room="quidditch" href="#quidditch"><i>07</i>魁地奇球场</a><a data-room="hagrid" href="#hagrid"><i>08</i>海格小屋</a></nav></footer>
+<script>
+(function(){
+ var info={"map":["黑湖雪夜","HOGWARTS  CASTLE","隔着黑湖眺望冬夜的城堡。沿着灯火，走近八处地标。"],"greathall":["大礼堂","THE GREAT HALL","星穹冬宴 · 器物典藏"],"grandtower":["大理石主塔","THE GRAND STAIRCASE","午后金辉"],"astronomy":["天文塔","THE ASTRONOMY TOWER","水晶星谕"],"viaduct":["高架石桥","THE VIADUCT","暮雪礼廊 · 庭卫典藏"],"clocktower":["钟楼","THE CLOCK TOWER","暮光机芯"],"boathouse":["黑湖船屋","THE BOATHOUSE","暮色渡灯"],"quidditch":["魁地奇球场","THE QUIDDITCH PITCH","逐金飞行 · 风铭"],"hagrid":["海格小屋","HAGRID’S HUT","炉边冬夜"]},images={"cover":"img/cover-1c59384b350bab04.jpg","map":"img/map-ea20d961c77081b7.jpg","greathall":"img/greathall-32f57787bf6d264c.jpg","grandtower":"img/grandtower-71664595a3090687.jpg","astronomy":"img/astronomy-d54eba62b87d241c.jpg","viaduct":"img/viaduct-895b7b021b9628f7.jpg","clocktower":"img/clocktower-a9a870a6ffe99d1f.jpg","boathouse":"img/boathouse-ce2e4c44d191a291.jpg","quidditch":"img/quidditch-499cd69e96df95f3.jpg","hagrid":"img/hagrid-08b863949ca87f4d.jpg"},keys=Object.keys(info),i=0,$=function(s){return document.getElementById(s)};
+ function show(){
+  var k=location.hash.slice(1);i=Math.max(0,keys.indexOf(k));k=keys[i];
+  var m=info[k];$('en').textContent=m[1];$('place').textContent=m[0];$('note').textContent=m[2]+'　 ·　静态图览';
+  $('fault').hidden=true;$('photo').alt=m[0];$('photo').src=images[k];
+  $('return').href='./'+(k==='map'?'':'#scene/'+k);
+  document.querySelectorAll('nav a').forEach(function(a){a.setAttribute('aria-current',String(a.dataset.room===k));if(a.dataset.room===k)a.scrollIntoView({block:'nearest',inline:'center'})})
+ }
+ function move(x){location.hash=keys[(i+keys.length+x)%keys.length]}
+ $('photo').onerror=function(){$('fault').hidden=false};
+ $('prev').onclick=function(){move(-1)};$('next').onclick=function(){move(1)};
+ addEventListener('keydown',function(e){if(e.key==='ArrowLeft')move(-1);if(e.key==='ArrowRight')move(1)});
+ var x=0;$('photo').ontouchstart=function(e){x=e.touches[0].clientX};$('photo').ontouchend=function(e){var d=e.changedTouches[0].clientX-x;if(Math.abs(d)>60)move(d>0?-1:1)};
+ addEventListener('hashchange',show);show()
+})();
+</script></body></html>

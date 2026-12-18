@@ -1,0 +1,1292 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>霍格沃茨 · 冬夜 2.0 ｜ 黑湖全景</title>
+<link rel="icon" href="data:,">
+  <style data-part="base">
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #070b14;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: #f3ead8;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .font-magic {
+      font-family: 'Cinzel', "Songti SC", "STSong", Georgia, serif;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+    }
+    #canvas-container:active {
+      cursor: grabbing;
+    }
+
+    .glass-panel {
+      background: rgba(11, 16, 29, 0.76);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(212, 175, 55, 0.28);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 236, 179, 0.1);
+    }
+
+    .gold-accent {
+      color: #e6c26e;
+    }
+
+    .btn-magic {
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+      border: 1px solid rgba(212, 175, 55, 0.22);
+      background: rgba(20, 27, 45, 0.65);
+    }
+    .btn-magic:hover {
+      background: rgba(212, 175, 55, 0.18);
+      border-color: rgba(230, 194, 110, 0.6);
+      transform: translateY(-1px);
+    }
+    .btn-magic.active {
+      background: linear-gradient(135deg, rgba(212, 175, 55, 0.34), rgba(146, 108, 28, 0.4));
+      border-color: #e6c26e;
+      color: #fff6db;
+      box-shadow: 0 0 14px rgba(230, 194, 110, 0.28);
+    }
+
+    .landmark-pin {
+      position: fixed;
+      transform: translate(-50%, -100%);
+      pointer-events: auto;
+      z-index: 15;
+      transition: opacity 0.25s ease, transform 0.2s ease;
+    }
+    .landmark-pin:hover {
+      transform: translate(-50%, -108%) scale(1.06);
+      z-index: 25;
+    }
+    .pin-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+      background: rgba(11, 16, 29, 0.84);
+      border: 1px solid rgba(230, 194, 110, 0.55);
+      color: #f8ecd0;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+      cursor: pointer;
+    }
+    .pin-badge.interior-pin {
+      border-color: rgba(125, 211, 252, 0.72);
+      background: rgba(12, 24, 42, 0.86);
+      color: #e0f2fe;
+    }
+    .pin-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #f5d073;
+      box-shadow: 0 0 8px #f5d073;
+    }
+    .pin-dot.interior-dot {
+      background: #7dd3fc;
+      box-shadow: 0 0 8px #7dd3fc;
+    }
+    .pin-stem {
+      width: 1px;
+      height: 12px;
+      margin: 0 auto;
+      background: linear-gradient(to bottom, rgba(230, 194, 110, 0.7), transparent);
+    }
+
+    .scrollbar-thin::-webkit-scrollbar {
+      height: 4px;
+      width: 4px;
+    }
+    .scrollbar-thin::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .scrollbar-thin::-webkit-scrollbar-thumb {
+      background: rgba(230, 194, 110, 0.35);
+      border-radius: 4px;
+    }
+
+    input[type="range"].magic-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(230, 194, 110, 0.25);
+      outline: none;
+    }
+    input[type="range"].magic-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #f0ca72;
+      border: 2px solid #161d31;
+      cursor: pointer;
+      box-shadow: 0 0 8px rgba(240, 202, 114, 0.7);
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 8px rgba(135, 206, 250, 0.45); }
+      50% { box-shadow: 0 0 20px rgba(135, 206, 250, 0.9); }
+    }
+    .spell-pulse {
+      animation: pulseGlow 2.4s infinite ease-in-out;
+    }
+
+    #loading-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: radial-gradient(circle at center, #131b31 0%, #070b14 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.6s ease;
+    }
+
+    #transition-veil {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: radial-gradient(circle at center, rgba(28, 22, 14, 0.88), rgba(7, 11, 20, 0.98));
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.38s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #transition-veil.active {
+      opacity: 1;
+    }
+
+    /* 2D Interactive Illustrated Interior Stage */
+    #interior-2d-stage {
+      position: fixed;
+      inset: 0;
+      z-index: 12;
+      background: #070b14;
+      overflow: hidden;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      cursor: grab;
+      touch-action: none;
+    }
+    #interior-2d-stage.active {
+      display: flex;
+    }
+    #interior-2d-stage:active {
+      cursor: grabbing;
+    }
+    #interior-2d-viewport {
+      position: relative;
+      width: min(100vw, calc(100vh * 16 / 9));
+      height: min(100vh, calc(100vw * 9 / 16));
+      transform-origin: center center;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #interior-2d-viewport.dragging {
+      transition: none;
+    }
+    #interior-2d-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      border-radius: 6px;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.78);
+      pointer-events: none;
+      image-rendering: -webkit-optimize-contrast;
+      transition: filter 0.45s ease;
+    }
+    #interior-fx-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 2;
+    }
+    #interior-2d-hotspots {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+    }
+    .hotspot-2d {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      pointer-events: auto;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      z-index: 5;
+      transition: transform 0.22s ease;
+    }
+    .hotspot-2d:hover {
+      transform: translate(-50%, -50%) scale(1.12);
+      z-index: 15;
+    }
+    .hotspot-orb {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      background: radial-gradient(circle, #fff8d6 0%, #f5c352 55%, rgba(245, 195, 82, 0.15) 100%);
+      border: 2px solid #fff3c4;
+      box-shadow: 0 0 16px rgba(245, 195, 82, 0.95), 0 0 32px rgba(245, 195, 82, 0.45);
+      position: relative;
+      animation: orbBreath 2.2s infinite ease-in-out;
+    }
+    .hotspot-orb.discovered {
+      background: radial-gradient(circle, #e0f7ff 0%, #56ccf2 55%, rgba(86, 204, 242, 0.15) 100%);
+      border-color: #d6f4ff;
+      box-shadow: 0 0 16px rgba(86, 204, 242, 0.95);
+    }
+    .hotspot-orb::after {
+      content: '';
+      position: absolute;
+      inset: -6px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(255, 226, 138, 0.65);
+      animation: orbRipple 2.2s infinite ease-out;
+    }
+    .hotspot-label {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+      color: #fff6de;
+      background: rgba(11, 16, 29, 0.85);
+      border: 1px solid rgba(230, 194, 110, 0.6);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(6px);
+    }
+    @keyframes orbBreath {
+      0%, 100% { transform: scale(0.92); }
+      50% { transform: scale(1.08); }
+    }
+    @keyframes orbRipple {
+      0% { transform: scale(0.8); opacity: 0.9; }
+      100% { transform: scale(1.85); opacity: 0; }
+    }
+
+    /* === 3D RELIC HOTSPOT VARIANT === */
+    .hotspot-orb.relic-3d {
+      width: 28px;
+      height: 28px;
+      background: radial-gradient(circle, #fff9e6 0%, #c084fc 48%, #7c3aed 100%);
+      border: 2px solid #fde68a;
+      box-shadow: 0 0 18px rgba(192, 132, 252, 0.95), 0 0 34px rgba(245, 195, 82, 0.65);
+    }
+    .hotspot-orb.relic-3d::after {
+      border-color: rgba(216, 180, 254, 0.8);
+    }
+    .hotspot-label.relic-label {
+      border-color: rgba(216, 180, 254, 0.78);
+      background: linear-gradient(135deg, rgba(36, 18, 62, 0.92), rgba(16, 18, 34, 0.92));
+      color: #fef3c7;
+    }
+    .relic-pill {
+      display: inline-block;
+      margin-left: 5px;
+      padding: 1px 5px;
+      border-radius: 999px;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      background: linear-gradient(135deg, #f5c352, #d97706);
+      color: #1a1006;
+    }
+
+    /* === CLOCK TOWER METHOD 1+2 (CSS 3D EXTRUDED GEARS + FIXED SUNSET MASK + PENDULUM) === */
+    #ct-motion-layer {
+      position: absolute;
+      inset: 0;
+      display: none;
+      pointer-events: none;
+      z-index: 1;
+      overflow: hidden;
+      border-radius: 6px;
+      perspective: 1100px;
+    }
+    #ct-motion-layer.active {
+      display: block;
+    }
+    #ct-gears-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+    }
+    .ct-gear-persp-left {
+      position: absolute;
+      left: 5.5%;
+      top: 1.8%;
+      width: 24.5%;
+      aspect-ratio: 1 / 1;
+      transform: perspective(900px) rotateY(35deg) rotateX(6deg);
+      transform-style: preserve-3d;
+      filter: drop-shadow(10px 14px 16px rgba(15, 7, 2, 0.65));
+    }
+    .ct-gear-persp-right {
+      position: absolute;
+      left: 79.5%;
+      top: 52.5%;
+      width: 34.5%;
+      aspect-ratio: 1 / 1;
+      transform: perspective(950px) rotateY(-27deg) rotateX(5deg);
+      transform-style: preserve-3d;
+      filter: drop-shadow(-10px 14px 20px rgba(14, 6, 2, 0.7));
+    }
+    .ct-gear-stack-rotor {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      transform-origin: center center;
+    }
+    .ct-gear-slice {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      backface-visibility: visible;
+    }
+    .ct-gear-sunset-mask {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      pointer-events: none;
+      transform: translateZ(2px);
+      mix-blend-mode: soft-light;
+    }
+    .ct-sunset-left {
+      background: linear-gradient(105deg, rgba(16, 8, 2, 0.72) 0%, rgba(25, 14, 4, 0.25) 45%, rgba(255, 220, 120, 0.58) 100%);
+    }
+    .ct-sunset-right {
+      background: linear-gradient(135deg, rgba(255, 224, 130, 0.62) 0%, rgba(45, 20, 6, 0.18) 52%, rgba(18, 7, 2, 0.78) 100%);
+    }
+    #ct-fg-occlusion {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 4;
+    }
+    #ct-fg-left {
+      position: absolute;
+      left: 0; top: 0; width: 36%; height: 80%;
+      display: block;
+    }
+    #ct-fg-crate {
+      position: absolute;
+      left: 87%; top: 85%; width: 13%; height: 15%;
+      display: block;
+    }
+    #ct-pendulum-shadow {
+      position: absolute;
+      left: 51.6%;
+      bottom: 6%;
+      width: 14%;
+      height: 5.5%;
+      transform: translateX(-50%);
+      border-radius: 50%;
+      background: radial-gradient(ellipse at center, rgba(25, 14, 5, 0.58) 0%, rgba(25, 14, 5, 0) 72%);
+      pointer-events: none;
+      z-index: 5;
+    }
+    #ct-pendulum-layer {
+      position: absolute;
+      left: 44.84%;
+      top: 27.08%;
+      width: 14.32%;
+      height: 59.38%;
+      transform-origin: 47.72% -0.22%;
+      pointer-events: auto;
+      cursor: pointer;
+      z-index: 6;
+      filter: drop-shadow(0 8px 14px rgba(24, 12, 4, 0.5));
+    }
+    #ct-pendulum-layer img {
+      width: 100%; height: 100%; display: block; pointer-events: none;
+    }
+    #ct-hub-cap {
+      position: absolute;
+      left: 47.9%; top: 20.5%; width: 7.5%; height: 13.3%;
+      pointer-events: none;
+      z-index: 8;
+    }
+    #ct-hub-cap img {
+      width: 100%; height: 100%; display: block;
+    }
+    #interior-fx-canvas {
+      z-index: 10;
+    }
+    #interior-2d-hotspots {
+      z-index: 12;
+    }
+
+    /* === 3D ARTIFACT INSPECTOR MODAL === */
+    #artifact-3d-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, rgba(18, 14, 28, 0.84) 0%, rgba(5, 7, 13, 0.94) 100%);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      padding: 16px;
+    }
+    #artifact-3d-modal.active {
+      display: flex;
+      animation: modalFadeIn 0.24s ease-out;
+    }
+    @keyframes modalFadeIn {
+      from { opacity: 0; transform: scale(0.97); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .artifact-dialog {
+      width: min(1020px, 96vw);
+      height: min(640px, 88vh);
+      background: linear-gradient(155deg, rgba(20, 24, 38, 0.95), rgba(11, 14, 24, 0.98));
+      border: 1px solid rgba(232, 194, 102, 0.42);
+      border-radius: 20px;
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.8), 0 0 40px rgba(232, 194, 102, 0.12);
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) 320px;
+      overflow: hidden;
+      position: relative;
+    }
+    @media (max-width: 820px) {
+      .artifact-dialog {
+        grid-template-columns: 1fr;
+        grid-template-rows: 1fr auto;
+        height: 92vh;
+      }
+    }
+    .artifact-canvas-wrap {
+      position: relative;
+      background: radial-gradient(circle at 50% 45%, #241c33 0%, #111524 58%, #080a12 100%);
+      cursor: grab;
+      overflow: hidden;
+      touch-action: none;
+    }
+    .artifact-canvas-wrap:active { cursor: grabbing; }
+    #artifact-3d-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .artifact-hud-top {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+    }
+    .artifact-hud-pill {
+      pointer-events: auto;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      color: #fde68a;
+      background: rgba(11, 15, 26, 0.76);
+      border: 1px solid rgba(232, 194, 102, 0.38);
+      backdrop-filter: blur(8px);
+    }
+    .artifact-hud-bottom {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(10, 14, 24, 0.8);
+      border: 1px solid rgba(232, 194, 102, 0.34);
+      backdrop-filter: blur(8px);
+    }
+    .artifact-info-panel {
+      padding: 22px 20px;
+      border-left: 1px solid rgba(232, 194, 102, 0.2);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+    }
+    .artifact-close-btn {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      z-index: 10;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: rgba(20, 25, 40, 0.85);
+      border: 1px solid rgba(232, 194, 102, 0.45);
+      color: #fde68a;
+      font-size: 18px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.16s ease;
+    }
+    .artifact-close-btn:hover {
+      background: rgba(232, 194, 102, 0.25);
+      transform: scale(1.06);
+    }
+</style>
+
+<style data-part="utilities">*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.pointer-events-auto{pointer-events:auto}.fixed{position:fixed}.inset-0{inset:0px}.bottom-20{bottom:5rem}.bottom-3{bottom:0.75rem}.left-1\/2{left:50%}.left-3{left:0.75rem}.right-3{right:0.75rem}.top-16{top:4rem}.top-20{top:5rem}.top-3{top:0.75rem}.z-10{z-index:10}.z-20{z-index:20}.z-40{z-index:40}.mb-1{margin-bottom:0.25rem}.mb-2{margin-bottom:0.5rem}.mb-4{margin-bottom:1rem}.mt-0\.5{margin-top:0.125rem}.mt-1{margin-top:0.25rem}.mt-2{margin-top:0.5rem}.mt-2\.5{margin-top:0.625rem}.mt-3{margin-top:0.75rem}.mt-auto{margin-top:auto}.block{display:block}.inline-block{display:inline-block}.flex{display:flex}.grid{display:grid}.hidden{display:none}.h-12{height:3rem}.h-2{height:0.5rem}.h-4{height:1rem}.h-5{height:1.25rem}.h-9{height:2.25rem}.w-12{width:3rem}.w-2{width:0.5rem}.w-4{width:1rem}.w-5{width:1.25rem}.w-64{width:16rem}.w-9{width:2.25rem}.w-\[calc\(100\%-1\.5rem\)\]{width:calc(100% - 1.5rem)}.w-full{width:100%}.max-w-full{max-width:100%}.max-w-sm{max-width:24rem}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.-translate-x-1\/2{--tw-translate-x:-50%;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.translate-x-4{--tw-translate-x:1rem;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.translate-y-4{--tw-translate-y:1rem;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}@keyframes spin{to{transform:rotate(360deg)}}.animate-spin{animation:spin 1s linear infinite}.grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.grid-cols-5{grid-template-columns:repeat(5, minmax(0, 1fr))}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-center{align-items:center}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-3{gap:0.75rem}.space-y-2 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.5rem * var(--tw-space-y-reverse))}.space-y-2\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.625rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.625rem * var(--tw-space-y-reverse))}.space-y-4 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem * var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.whitespace-nowrap{white-space:nowrap}.rounded{border-radius:0.25rem}.rounded-2xl{border-radius:1rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:0.5rem}.rounded-md{border-radius:0.375rem}.rounded-xl{border-radius:0.75rem}.border{border-width:1px}.border-2{border-width:2px}.border-t{border-top-width:1px}.border-amber-200\/10{border-color:rgb(253 230 138 / 0.1)}.border-amber-300\/30{border-color:rgb(252 211 77 / 0.3)}.border-amber-400\/30{border-color:rgb(251 191 36 / 0.3)}.border-amber-400\/35{border-color:rgb(251 191 36 / 0.35)}.border-amber-400\/40{border-color:rgb(251 191 36 / 0.4)}.border-t-amber-300{--tw-border-opacity:1;border-top-color:rgb(252 211 77 / var(--tw-border-opacity, 1))}.bg-amber-300{--tw-bg-opacity:1;background-color:rgb(252 211 77 / var(--tw-bg-opacity, 1))}.bg-amber-400\/15{background-color:rgb(251 191 36 / 0.15)}.bg-amber-400\/20{background-color:rgb(251 191 36 / 0.2)}.bg-amber-500\/10{background-color:rgb(245 158 11 / 0.1)}.bg-amber-500\/15{background-color:rgb(245 158 11 / 0.15)}.bg-white\/5{background-color:rgb(255 255 255 / 0.05)}.p-1{padding:0.25rem}.p-1\.5{padding:0.375rem}.p-3{padding:0.75rem}.p-4{padding:1rem}.px-1\.5{padding-left:0.375rem;padding-right:0.375rem}.px-2{padding-left:0.5rem;padding-right:0.5rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-3\.5{padding-left:0.875rem;padding-right:0.875rem}.px-4{padding-left:1rem;padding-right:1rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.pt-2\.5{padding-top:0.625rem}.pt-3{padding-top:0.75rem}.text-center{text-align:center}.font-mono{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:0.75rem;line-height:1rem}.font-bold{font-weight:700}.font-medium{font-weight:500}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.leading-relaxed{line-height:1.625}.leading-snug{line-height:1.375}.leading-tight{line-height:1.25}.tracking-wider{letter-spacing:0.05em}.tracking-widest{letter-spacing:0.1em}.text-amber-100{--tw-text-opacity:1;color:rgb(254 243 199 / var(--tw-text-opacity, 1))}.text-amber-200{--tw-text-opacity:1;color:rgb(253 230 138 / var(--tw-text-opacity, 1))}.text-amber-200\/85{color:rgb(253 230 138 / 0.85)}.text-amber-300{--tw-text-opacity:1;color:rgb(252 211 77 / var(--tw-text-opacity, 1))}.text-amber-300\/80{color:rgb(252 211 77 / 0.8)}.text-sky-200{--tw-text-opacity:1;color:rgb(186 230 253 / var(--tw-text-opacity, 1))}.text-sky-300{--tw-text-opacity:1;color:rgb(125 211 252 / var(--tw-text-opacity, 1))}.text-slate-200\/90{color:rgb(226 232 240 / 0.9)}.text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225 / var(--tw-text-opacity, 1))}.text-slate-300\/75{color:rgb(203 213 225 / 0.75)}.text-slate-300\/80{color:rgb(203 213 225 / 0.8)}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184 / var(--tw-text-opacity, 1))}.opacity-0{opacity:0}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-opacity{transition-property:opacity;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.duration-300{transition-duration:300ms}.hover\:text-amber-200:hover{--tw-text-opacity:1;color:rgb(253 230 138 / var(--tw-text-opacity, 1))}@media (min-width: 640px){.sm\:block{display:block}.sm\:inline{display:inline}.sm\:w-72{width:18rem}.sm\:text-base{font-size:1rem;line-height:1.5rem}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem}}@media (min-width: 768px){.md\:inline{display:inline}}
+</style>
+<style data-part="responsive">
+#control-panel{max-height:calc(100dvh - 142px);overflow:auto;scrollbar-width:thin}
+#canvas-container{background:#071024}
+#landmark-bar{scrollbar-width:thin}
+#header-title{letter-spacing:.115em}#toast{pointer-events:none}#quality{cursor:pointer} @media(max-width:680px){#toast{top:auto;bottom:82px;max-width:90vw;white-space:nowrap}}
+#loading-overlay{background:radial-gradient(ellipse at 50% 32%,#1a3048,#080e1b 72%)}
+#lore-card{max-height:calc(100dvh - 165px);overflow:auto}
+@media(max-width:680px){#header-title{font-size:12px;letter-spacing:.02em}#header-subtitle{display:none}}
+</style><style>/* Scoped to the integrated release. Each room keeps its own full viewport. */
+.winter-edition #header-title::after{content:"2.0";font:11px Georgia,serif;letter-spacing:.07em;color:#e7c58d;border:1px solid #e7c58d52;padding:1px 5px;margin-left:9px;border-radius:4px;vertical-align:middle}
+.winter-edition #landmark-bar button.active{border-color:#dfb87480;box-shadow:inset 0 1px 0 #ffedbd33}
+#journey{--gold:#e7c48a;--jn-height:50px;--jn-line:#d5b98738;position:fixed;inset:0;padding:0;margin:0;max-width:none;max-height:none;width:100%;height:100%;border:none;overflow:hidden;color:#f6eddb;background:#090f19;color-scheme:dark;font:14px/1.45 "Microsoft YaHei UI","PingFang SC",sans-serif}
+#journey::backdrop{background:#080e17}
+#journey[open]{display:flex;flex-direction:column;animation:jn-in .34s ease both}
+#journey [hidden],#journey.quiet .jn-top{display:none!important}
+#journey button{font:inherit;color:inherit;white-space:nowrap;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:7px 12px;border:1px solid transparent;background:transparent;border-radius:7px;transition:background-color .15s}
+#journey button:hover,#journey button[aria-expanded=true]{background:#e6c18918;color:#ffddaa}
+#journey button:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+#journey svg{display:block;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#journey .jn-top{height:var(--jn-height);flex:none;display:flex;align-items:center;padding:0 clamp(7px,1.4vw,24px);background:linear-gradient(112deg,#18202d,#101621 52%,#171c26);border-bottom:1px solid var(--jn-line);position:relative;z-index:4;gap:5px}
+#journey .jn-top i{height:17px;width:1px;background:var(--jn-line);margin:0 2px}
+#journey #jn-back,#journey #jn-menu svg{color:var(--gold)}
+#journey #jn-menu strong{font-size:15px;letter-spacing:.06em;font-weight:600}
+#journey #jn-menu .jn-down{width:14px}
+#journey #jn-version{color:#a4acbb;font-size:12px;letter-spacing:.1em}
+#journey .jn-tools{display:flex;margin-left:auto;align-items:center;gap:6px}
+#journey #jn-action,#journey #jn-retry{border-color:#dfbb8047;color:#f5d69e;background:#deb46b12}
+#journey #jn-action:hover,#journey #jn-retry:hover{background:#deb46b26}
+#journey #jn-quality{font-size:13px;color:#d8dfed}
+#journey #jn-list{position:absolute;z-index:5;top:calc(var(--jn-height) + 7px);left:min(8vw,115px);width:min(386px,94vw);padding:7px;background:#111a27f7;border-radius:13px;border:1px solid #c9ae7652;box-shadow:0 20px 60px #0009;overflow:auto;max-height:calc(100% - var(--jn-height) - 18px);backdrop-filter:blur(16px)}
+#journey #jn-list button{width:100%;justify-content:flex-start;text-align:left;min-height:44px;padding:8px 12px;gap:13px}
+#journey #jn-list button[aria-current=true]{color:#f2ce91;background:#ebc07a16}
+#journey #jn-list b{font:15px Georgia,serif;letter-spacing:.07em;color:var(--gold)}
+#journey #jn-list small{margin-left:auto;font-size:11px;color:#b7becc}
+#journey .jn-stage{position:relative;flex:1;min-height:0}
+#journey #jn-mount,#journey iframe,#journey #jn-veil{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+#journey #jn-veil{display:flex;align-items:center;justify-content:center;flex-direction:column;z-index:2;text-align:center;padding:20px;transition:opacity .42s ease,visibility .42s;background:radial-gradient(ellipse at 50% 39%,#1d3049,#0e1827 45%,#080d16)}
+#journey #jn-veil::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(circle,#f6d89b77 .75px,transparent 1.35px),radial-gradient(circle,#c9e0ff5e .7px,transparent 1.3px);background-size:129px 173px,187px 151px;background-position:19px 17px,103px 36px;mask-image:radial-gradient(ellipse at center,transparent 12%,#0009 58%,transparent);animation:jn-dust 16s linear infinite}
+#journey #jn-veil.done{opacity:0;visibility:hidden;pointer-events:none}
+#journey #jn-veil.done *{animation-play-state:paused}
+#journey .jn-mark svg{width:79px;height:79px;color:var(--gold);stroke-width:1.05;filter:drop-shadow(0 0 13px #f6c67755)}
+#journey .jn-mark svg path:last-child{fill:#efcf95;animation:jn-light 2.8s ease-in-out infinite}
+#journey .jn-mark svg path:first-of-type{transform-origin:center;animation:jn-turn 16s linear infinite}
+#journey .jn-mark circle{opacity:.55;stroke-dasharray:1 5}
+#journey #jn-english{margin:28px 0 7px;font:12px Georgia,serif;color:var(--gold);letter-spacing:.28em}
+#journey #jn-title{font:600 clamp(25px,3vw,37px) SimSun,serif;letter-spacing:.14em;margin:0 0 13px;padding-left:.14em}
+#journey #jn-message{font-size:13px;color:#bdc8d6;margin:0;line-height:1.8;max-width:32em;overflow-wrap:anywhere}
+#journey #jn-recovery{margin-top:19px}
+#journey #jn-reveal{position:absolute;z-index:3;top:14px;left:14px;background:#0d1724bd;border-color:var(--jn-line);font-size:12px;color:#efd19a;opacity:.6}
+@keyframes jn-in{from{opacity:0}to{opacity:1}}
+@keyframes jn-dust{to{background-position:19px -156px,103px -115px}}
+@keyframes jn-turn{to{transform:rotate(360deg)}}
+@keyframes jn-light{50%{filter:brightness(1.4);opacity:.55}}
+@media(max-width:820px){#journey #jn-version{display:none}#journey #jn-list{left:3vw}}
+@media(max-width:580px){#journey{font-size:12px;--jn-height:45px}#journey .jn-top,#journey .jn-tools{gap:1px}#journey button{padding:7px;gap:4px}#journey #jn-back span,#journey #jn-menu svg:first-child{display:none}#journey #jn-menu strong{font-size:13px}#journey #jn-quality{font-size:12px}#journey .jn-top{padding:0 4px}#journey #jn-list button{font-size:14px}#journey #jn-full{padding:5px}}
+@media(max-width:350px){#journey .jn-top i{display:none}#journey #jn-full{display:none}}
+@media(prefers-reduced-motion:reduce){#journey[open],#journey #jn-veil::before,#journey .jn-mark svg path{animation:none}#journey #jn-veil{transition:none}}
+</style><style>#loading-overlay{isolation:isolate;color:#fcf1dc;background:#050d1a;overflow:hidden;align-items:flex-start;inset:0;z-index:1000;font-family:"Microsoft YaHei UI","PingFang SC",sans-serif}
+#loading-overlay [hidden],#wn-aux[hidden]{display:none!important}
+#loading-overlay .wn-scene{position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#040b17e8,#071221a6 32%,#07122113 76%),linear-gradient(0deg,#0610209e,transparent 40%),url("img/cover-1c59384b350bab04.jpg") center center/cover no-repeat}
+.wn-hero{width:min(39vw,460px);margin-left:8vw;text-align:center;text-shadow:0 2px 22px #040914a8}
+.wn-crest{display:flex;align-items:center;justify-content:center;gap:15px;margin-bottom:21px;color:#ecc58e}
+.wn-crest span{width:58px;height:1px;background:linear-gradient(90deg,transparent,#dab880)}
+.wn-crest span:last-child{transform:rotate(180deg)}
+.wn-en,.wn-vol{font:11px/1.6 Georgia,serif;letter-spacing:.31em;color:#e6c89f}
+.wn-vol{position:absolute;bottom:4vh;right:4vw;font-size:10px}
+.wn-hero h1{font:500 clamp(30px,4.05vw,52px)/1.45 STZhongsong,"Songti SC",SimSun,serif;white-space:nowrap;letter-spacing:.092em;margin:12px 0}
+.wn-hero h1 span{color:#e3bc85;margin:0 .11em}
+.wn-sub{font:14px/1.8 STZhongsong,"Songti SC",SimSun,serif;letter-spacing:.29em;color:#e3e7ec}
+.wn-data{width:88%;margin:46px auto 0}
+.wn-line,#wn-settings{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#d5dce4;font-size:12px;line-height:1.6;text-align:left}
+.wn-line{margin-top:13px}#wn-count{font:12px Georgia;white-space:nowrap;color:#ebcb95;letter-spacing:.06em}
+#loading-overlay progress,#wn-meter progress{display:block;width:100%;height:3px;border:0;background:#ede4ce30;appearance:none;border-radius:4px;overflow:hidden;accent-color:#eac282}
+#wn-meter progress::-webkit-progress-bar,#loading-overlay progress::-webkit-progress-bar{background:transparent}
+#wn-meter progress::-webkit-progress-value,#loading-overlay progress::-webkit-progress-value{background:linear-gradient(90deg,#ac7c42,#ffe8b6);transition:width .25s}
+#wn-meter progress::-moz-progress-bar,#loading-overlay progress::-moz-progress-bar{background:#eac282}
+.wn-choices{margin-top:28px;display:flex;gap:18px;justify-content:center;align-items:center}
+.wn-choices a,.wn-choices button,#wn-gallery,#wn-settings a,#wn-settings button,#wn-aux{color:#edd2a1;text-decoration:none;font-size:12px;letter-spacing:.1em;cursor:pointer;text-underline-offset:5px}
+.wn-choices a:hover,#wn-settings a:hover,#wn-gallery:hover{text-decoration:underline}
+.wn-choices button,#wn-gallery{border:1px solid #d1b48775;background:#091222aa;padding:9px 13px;border-radius:6px}
+#wn-settings{margin:10px 0 0;padding-top:8px;border-top:1px solid #c8a37830}
+#wn-settings button,#wn-settings a{font-size:11px;letter-spacing:.02em}#wn-settings button:disabled{color:#b0bdcc;cursor:default}
+#wn-meter{width:min(72vw,315px);margin-top:18px}#wn-meter small{display:block;letter-spacing:.08em;color:#f1cf99;font:12px Georgia,serif;margin-top:10px}
+#wn-aux{position:absolute;top:2%;left:50%;transform:translateX(-50%);pointer-events:none;z-index:3;background:#0a1120ec;border:1px solid #c69e6080;padding:9px 18px;border-radius:30px;max-width:90%;white-space:nowrap}
+#journey #jn-recovery{display:flex;flex-wrap:wrap;gap:7px;align-items:center;justify-content:center}
+#journey #jn-recovery[hidden]{display:none}
+@media(max-width:820px),(max-aspect-ratio:1/1){
+ #loading-overlay{justify-content:flex-end;align-items:center}
+ #loading-overlay .wn-scene{background:linear-gradient(0deg,#050d1b 4%,#071323e3 31%,transparent 77%),url("img/cover-1c59384b350bab04.jpg") 59% 30%/cover no-repeat}
+ .wn-hero{width:min(92vw,390px);margin:0 0 max(8vh,32px)}.wn-vol{display:none}.wn-data{margin-top:24px}.wn-choices{margin-top:19px}.wn-hero h1{font-size:clamp(29px,7.3vw,45px)}.wn-crest{margin-bottom:6px}
+}
+@media(max-height:490px){.wn-crest,.wn-vol{display:none}.wn-hero{margin-bottom:12px}.wn-hero h1{margin:6px 0}.wn-data{margin-top:18px}.wn-choices{margin-top:12px}}
+@media(prefers-reduced-motion:reduce){#loading-overlay{transition:none}}
+.wn-photo{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#070c16}
+.wn-photo img{width:100%;height:100%;object-fit:contain}
+.wn-photo p{position:absolute;bottom:0;width:100%;text-align:center;padding:20px 15px;margin:0;background:linear-gradient(transparent,#060d19f7);color:#fce8ca;font:13px/2 "Microsoft YaHei",sans-serif}
+.wn-photo a{color:#fadd9c;white-space:nowrap}
+</style></head>
+<body class="winter-edition"><dialog id="journey" aria-label="城堡场景">
+  <div class="jn-top">
+    <button type="button" id="jn-back" title="返回城堡 · Esc" autofocus><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg><span>返回城堡</span></button>
+    <i></i>
+    <button type="button" id="jn-menu" aria-expanded="false" aria-controls="jn-list" title="切换场景">
+      <svg viewBox="0 0 24 24"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2ZM9 3v16m6-14v16"/></svg>
+      <strong id="jn-name"></strong>
+      <svg class="jn-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
+    <span id="jn-version"></span>
+    <div class="jn-tools">
+      <button type="button" id="jn-action" hidden></button>
+      <button type="button" id="jn-quality" title="切换三维画质" hidden></button>
+      <button type="button" id="jn-full" aria-label="切换全屏" title="切换全屏"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m0 6v5h5m6 0h5v-5m0-6V4h-5"/></svg></button>
+    </div>
+  </div>
+  <nav id="jn-list" aria-label="在八处地标之间切换" hidden></nav>
+  <div class="jn-stage">
+    <div id="jn-mount"></div><div id="wn-aux" hidden role="status"></div>
+    <div id="jn-veil" role="status">
+      <div class="jn-mark" aria-hidden="true"><svg viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r="42"/><path d="m50 2 19 29 29 19-29 19-19 29-19-29L2 50l29-19Z"/>
+        <path d="M50 13Q46 48 13 50Q46 52 50 87Q54 52 87 50Q54 48 50 13Z"/>
+      </svg></div>
+      <small id="jn-english"></small><h2 id="jn-title"></h2><p id="jn-message"></p><div id="wn-meter"><progress max="100" value="0" aria-label="场景下载"></progress><small></small></div>
+      <div id="jn-recovery" hidden><button type="button" id="jn-retry">重新进入</button><a id="wn-gallery" href="gallery.html">图览模式</a><button type="button" id="jn-return">返回城堡</button></div>
+    </div>
+  </div>
+  <button id="jn-reveal" hidden type="button" aria-label="恢复界面" title="显示界面 · H">显示界面</button>
+</dialog>
+
+<div id="loading-overlay" role="region" aria-label="冬夜载入">
+ <div class="wn-scene"></div>
+ <div class="wn-hero">
+  <div class="wn-crest" aria-hidden="true"><span></span><svg width="40" height="46" viewBox="0 0 40 46"><path d="M20 1 L24 17 L38 23 L24 27 L20 45 L16 27 L2 23 L16 17Z M20 12 L20 34 M9 23 H31" fill="none" stroke="currentColor"/><circle cx="20" cy="23" r="13" fill="none" stroke="currentColor" stroke-width=".65"/></svg><span></span></div>
+  <div class="wn-en" lang="en">HOGWARTS &nbsp; / &nbsp; A WINTER NIGHT</div>
+  <h1>霍格沃茨<span>·</span>冬夜</h1>
+  <div class="wn-sub">黑湖雪夜　 ·　 八处城堡漫游</div>
+  <div class="wn-data"><progress id="wn-bar" aria-label="外景下载" max="100" value="0"></progress>
+  <div class="wn-line"><span id="wn-status" role="status">正在准备城堡…</span><span id="wn-count"></span></div></div>
+  <div class="wn-choices"><button id="wn-retry" hidden>重试加载</button><a href="gallery.html">轻量图览　↗</a></div>
+  <noscript>三维漫游需要 JavaScript，可使用轻量图览。</noscript>
+ </div><small class="wn-vol">WINTER &nbsp; / &nbsp; 2.0</small>
+</div>
+
+  <!-- Magical Transition Veil when entering/exiting rooms -->
+  <div id="transition-veil">
+    <div class="text-center">
+      <div class="font-magic text-lg tracking-widest gold-accent" id="veil-title">正在推开魔法大门...</div>
+      <div class="text-xs text-slate-300/75 mt-1" id="veil-sub">Alohomora · 阿拉霍洞开</div>
+    </div>
+  </div>
+
+  <!-- 3D Viewport -->
+  <div id="canvas-container" aria-label="霍格沃茨城堡3D交互画布"></div>
+
+  <!-- 3D Projected Landmark / Interior Prop Pins Container -->
+  <div id="pins-layer" class="fixed inset-0 pointer-events-none overflow-hidden z-10"></div>
+
+  <!-- 2D Illustrated Interactive Interior Stage (Great Hall & Clock Tower) -->
+  <div id="interior-2d-stage" aria-label="2D 哥特手绘可交互室内场景">
+    <div id="interior-2d-viewport">
+      <img id="interior-2d-img" src="" alt="霍格沃茨2D手绘室内场景" />
+      <!-- Clock Tower Method 1+2 Live Mechanical Layer -->
+      <div id="ct-motion-layer">
+        <div id="ct-gears-layer">
+          <div class="ct-gear-persp-left">
+            <div id="ct-gear-left-stack" class="ct-gear-stack-rotor"></div>
+            <div class="ct-gear-sunset-mask ct-sunset-left"></div>
+          </div>
+          <div class="ct-gear-persp-right">
+            <div id="ct-gear-right-stack" class="ct-gear-stack-rotor"></div>
+            <div class="ct-gear-sunset-mask ct-sunset-right"></div>
+          </div>
+        </div>
+        <div id="ct-fg-occlusion">
+          <img id="ct-fg-left" src="data:," alt="" />
+          <img id="ct-fg-crate" src="data:," alt="" />
+        </div>
+        <div id="ct-pendulum-shadow"></div>
+        <div id="ct-pendulum-layer" title="点击轻推黄金钟摆">
+          <img src="data:," alt="黄金钟摆" />
+        </div>
+        <div id="ct-hub-cap">
+          <img src="data:," alt="轴心盖" />
+        </div>
+      </div>
+      <canvas id="interior-fx-canvas"></canvas>
+      <div id="interior-2d-hotspots"></div>
+    </div>
+    <!-- Floating 2D Room Interactive Toolbar -->
+    <div id="interior-2d-toolbar" class="fixed top-20 left-3 z-25 flex flex-wrap items-center gap-2 pointer-events-auto">
+      <div id="discovery-badge" class="glass-panel rounded-xl px-3 py-1.5 text-xs text-amber-200 flex items-center gap-1.5">
+        <span class="w-2 h-2 rounded-full bg-amber-300"></span>
+        <span id="discovery-text">已探索 0 / 0 处细节</span>
+      </div>
+      <button id="btn-2d-reset" class="glass-panel btn-magic rounded-xl px-3 py-1.5 text-xs text-amber-100">
+        还原全屋视角
+      </button>
+      <button id="btn-2d-special" class="glass-panel btn-magic active rounded-xl px-3 py-1.5 text-xs text-amber-100">
+        触发场景魔法
+      </button>
+      <button id="btn-ct-audio" class="glass-panel btn-magic rounded-xl px-3 py-1.5 text-xs text-amber-100 hidden">
+        滴答音效：关
+      </button>
+    </div>
+  </div>
+
+  <!-- 3D Artifact / Relic Fine Inspection Modal -->
+  <div id="artifact-3d-modal" role="dialog" aria-modal="true" aria-label="3D 魔法器物精细检视台">
+    <div class="artifact-dialog">
+      <button id="btn-artifact-close" class="artifact-close-btn" title="关闭检视 (Esc)">✕</button>
+      <div id="artifact-canvas-wrap" class="artifact-canvas-wrap">
+        <canvas id="artifact-3d-canvas"></canvas>
+        <div class="artifact-hud-top">
+          <span class="artifact-hud-pill">✦ 3D 器物精细检视 · 拖拽 360° 旋转 · 滚轮缩放</span>
+        </div>
+        <div class="artifact-hud-bottom">
+          <button id="btn-art-magic" class="btn-magic active rounded-full px-3.5 py-1 text-xs text-amber-100 font-semibold">
+            ✨ 施放魔法互动
+          </button>
+          <button id="btn-art-autorot" class="btn-magic active rounded-full px-3 py-1 text-xs text-amber-100">
+            自动旋转
+          </button>
+          <button id="btn-art-reset" class="btn-magic rounded-full px-3 py-1 text-xs text-amber-100">
+            重置视角
+          </button>
+        </div>
+      </div>
+      <div class="artifact-info-panel">
+        <div class="text-[11px] uppercase tracking-widest text-amber-300/80 font-magic" id="art-room-tag">HOGWARTS RELIC</div>
+        <div>
+          <h2 id="art-title" class="text-xl font-bold text-amber-100 leading-snug">分院帽</h2>
+          <p id="art-en" class="text-xs text-slate-400 font-magic mt-0.5">The Sorting Hat</p>
+        </div>
+        <div id="art-tags" class="flex flex-wrap gap-1.5"></div>
+        <p id="art-desc" class="text-xs sm:text-sm text-slate-200/90 leading-relaxed"></p>
+        <div id="art-magic-status" class="mt-auto rounded-xl p-3 bg-amber-500/10 border border-amber-400/30 text-xs text-amber-200 leading-relaxed">
+          点击左下角「施放魔法互动」可激活该器物的专属 3D 魔法动画。
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Header Bar -->
+  <header class="fixed top-3 left-3 right-3 z-20 flex items-start justify-between gap-3 pointer-events-none">
+    <div class="flex items-center gap-2 pointer-events-auto">
+      <div class="glass-panel rounded-2xl px-4 py-2.5 flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-400/40 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M12 2L9 8H15L12 2Z" />
+            <path d="M5 9L3 13H7L5 9Z" />
+            <path d="M19 9L17 13H21L19 9Z" />
+            <path d="M9 8V21H15V8" />
+            <path d="M3 13V21H9" />
+            <path d="M15 21H21V13" />
+            <path d="M10.5 21V16.5C10.5 15.67 11.17 15 12 15C12.83 15 13.5 15.67 13.5 16.5V21" />
+          </svg>
+        </div>
+        <div>
+          <h1 id="header-title" class="font-magic text-sm sm:text-base font-bold tracking-wider gold-accent leading-tight">
+            霍格沃茨 · 黑湖雪夜
+          </h1>
+          <p id="header-subtitle" class="text-[11px] text-slate-300/80 hidden sm:block">
+            拖拽环视 · 滚轮缩放 · 在控制台切换光影与天气
+          </p>
+        </div>
+      </div>
+
+      <!-- Return to Exterior Castle Button (shown when inside a room) -->
+      <button id="btn-exit-interior" class="hidden glass-panel btn-magic active rounded-2xl px-3.5 py-2.5 text-xs font-semibold text-amber-100 flex items-center gap-1.5">
+        <svg class="w-4 h-4 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M19 12H5M12 19l-7-7 7-7" />
+        </svg>
+        <span>返回城堡全景</span>
+      </button>
+    </div>
+
+    <!-- Right Quick Actions -->
+    <div class="flex items-center gap-2 pointer-events-auto">
+      <button id="btn-patronus" class="glass-panel btn-magic spell-pulse rounded-xl px-3 py-2 text-xs font-medium text-sky-200 flex items-center gap-1.5" title="施放呼神护卫魔法光环">
+        <svg class="w-4 h-4 text-sky-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z" />
+        </svg>
+        <span class="hidden sm:inline">呼神护卫</span>
+      </button>
+
+      <button id="btn-audio" class="glass-panel btn-magic rounded-xl px-3 py-2 text-xs font-medium text-amber-100 flex items-center gap-1.5" title="开启/关闭魔法环境音">
+        <svg id="icon-audio-off" class="w-4 h-4 text-slate-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M11 5L6 9H2v6h4l5 4V5z" />
+          <line x1="23" y1="9" x2="17" y2="15" />
+          <line x1="17" y1="9" x2="23" y2="15" />
+        </svg>
+        <svg id="icon-audio-on" class="w-4 h-4 text-amber-300 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M11 5L6 9H2v6h4l5 4V5z" />
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+        </svg>
+        <span class="hidden md:inline" id="label-audio">音效关</span>
+      </button>
+
+      <button id="btn-toggle-panel" class="glass-panel btn-magic rounded-xl px-3 py-2 text-xs font-medium text-amber-100 flex items-center gap-1.5" title="展开/收起环境控制台">
+        <svg class="w-4 h-4 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <circle cx="12" cy="12" r="3" />
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+        </svg>
+        <span class="hidden sm:inline">控制台</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Collapsible Right Control Panel -->
+  <aside id="control-panel" class="fixed top-16 right-3 z-20 w-64 sm:w-72 glass-panel rounded-2xl p-4 space-y-4 transition-all duration-300">
+    <div>
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-xs font-semibold uppercase tracking-wider gold-accent">天色与天气</span>
+        <span id="time-label" class="text-[11px] text-slate-300">星夜 · 22:00</span>
+      </div>
+      <div class="grid grid-cols-5 gap-1.5" id="weather-presets">
+        <button data-preset="dawn" class="btn-magic rounded-lg py-1.5 text-[11px]">黎明</button>
+        <button data-preset="day" class="btn-magic rounded-lg py-1.5 text-[11px]">晴昼</button>
+        <button data-preset="sunset" class="btn-magic rounded-lg py-1.5 text-[11px]">暮色</button>
+        <button data-preset="night" class="btn-magic rounded-lg py-1.5 text-[11px]">星夜</button>
+        <button data-preset="snow" class="btn-magic active rounded-lg py-1.5 text-[11px]">雪夜</button>
+      </div>
+      <div class="mt-3">
+        <div class="flex justify-between text-[11px] text-slate-300/80 mb-1">
+          <span>自定义时刻</span>
+          <span id="sun-slider-val">22:00</span>
+        </div>
+        <input id="sun-slider" type="range" min="0" max="24" step="0.1" value="22" class="w-full magic-slider" />
+      </div>
+
+<div class="flex items-center justify-between mt-3 text-[11px] text-slate-300">
+<label for="quality">画面质量</label>
+<select id="quality" aria-label="画面质量" style="font:inherit;background:#172339;border:1px solid #7c7158;color:#ffe5ac;border-radius:7px;padding:4px 7px">
+<option value="auto">自动</option><option value="speed">流畅</option><option value="high">高清</option>
+</select></div>
+<div id="wn-settings"><button id="wn-hd" type="button" title="切换原尺寸天空和烘焙光影贴图">载入精细光影</button><a href="gallery.html">轻量图览 ↗</a></div>
+
+<div id="winter-controls" class="mt-3 space-y-2">
+<div class="flex justify-between text-[11px] text-slate-300"><label for="snow-amount">降雪量</label><span id="snow-percentage">64%</span></div>
+<input id="snow-amount" type="range" min="0" max="100" value="64" class="w-full magic-slider" />
+<div class="flex justify-between text-[11px] text-slate-300"><label for="snow-wind">风力</label><span id="wind-percentage">36%</span></div>
+<input id="snow-wind" type="range" min="0" max="100" value="36" class="w-full magic-slider" />
+</div>
+    </div>
+
+    <div class="border-t border-amber-200/10 pt-3 space-y-2.5">
+      <span class="text-xs font-semibold uppercase tracking-wider gold-accent block">场景与漫游开关</span>
+      <div class="grid grid-cols-2 gap-2">
+        <button id="toggle-orbit" class="btn-magic rounded-xl px-2.5 py-2 text-xs flex items-center justify-center gap-1.5">
+          <span>自动巡航</span>
+        </button>
+        <button id="toggle-pins" class="btn-magic rounded-xl px-2.5 py-2 text-xs flex items-center justify-center gap-1.5">
+          <span>地标标注</span>
+        </button>
+        <button id="toggle-particles" class="btn-magic active rounded-xl px-2.5 py-2 text-xs flex items-center justify-center gap-1.5">
+          <span>飘雪与微光</span>
+        </button>
+        <button id="btn-reset-cam" class="btn-magic rounded-xl px-2.5 py-2 text-xs flex items-center justify-center gap-1.5">
+          <span>重置视角</span>
+        </button>
+      </div>
+      <button id="toggle-auto-enter" class="w-full btn-magic active rounded-xl px-3 py-2 text-xs flex items-center justify-between">
+        <span>点击地标自动进入场景</span>
+        <span id="auto-enter-badge" class="text-[10px] px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-200">开启</span>
+      </button>
+    </div>
+
+    <div class="border-t border-amber-200/10 pt-3 flex items-center justify-between text-[11px] text-slate-300/80">
+      <span>当前渲染构件</span>
+      <span id="mesh-stats" class="gold-accent font-mono">加载中...</span>
+    </div>
+  </aside>
+
+  <!-- Landmark / Interior Lore Info Card (Left Bottom) -->
+  <section id="lore-card" class="opacity-0 pointer-events-none translate-y-4 fixed bottom-20 left-3 z-20 w-[calc(100%-1.5rem)] sm:w-84 max-w-sm glass-panel rounded-2xl p-4 transition-all duration-300">
+    <div class="flex items-start justify-between gap-2">
+      <div>
+        <span id="lore-tag" class="inline-block text-[10px] uppercase tracking-widest px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/30 mb-1">
+          苏格兰高地 · 鸟瞰全景
+        </span>
+        <h2 id="lore-title" class="font-magic text-base font-bold text-amber-100">霍格沃茨魔法学校</h2>
+      </div>
+      <button id="btn-close-lore" class="text-slate-400 hover:text-amber-200 p-1 rounded-lg" title="收起简介">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18" />
+          <line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
+      </button>
+    </div>
+    <p id="lore-desc" class="text-xs text-slate-200/90 leading-relaxed mt-2">
+      坐落于苏格兰高地黑湖悬崖之上的哥特式城堡群。点击底部任意地点或空中标注，即可进入对应的三维场景，近距离观察家具、机关与魔法器物。
+    </p>
+    <div id="lore-facts" class="mt-2.5 pt-2.5 border-t border-amber-200/10 flex flex-wrap gap-1.5 text-[11px] text-amber-200/85">
+      <span class="px-2 py-0.5 rounded-md bg-white/5">8处三维场景</span>
+      <span class="px-2 py-0.5 rounded-md bg-white/5">器物近检与魔法互动</span>
+      <span class="px-2 py-0.5 rounded-md bg-white/5">内外景无缝切换</span>
+    </div>
+    <div id="lore-actions" class="mt-3 hidden flex items-center gap-2">
+      <button id="btn-switch-view" class="flex-1 btn-magic active rounded-xl py-1.5 px-3 text-xs font-medium text-amber-100">
+        切换到室内探索
+      </button>
+    </div>
+  </section>
+
+  <!-- Bottom Landmark Navigation Bar -->
+  <nav class="fixed bottom-3 left-3 right-3 z-20 flex justify-center pointer-events-none">
+    <div id="landmark-bar" class="glass-panel rounded-2xl p-1.5 pointer-events-auto flex items-center gap-1.5 overflow-x-auto max-w-full scrollbar-thin">
+      <!-- Populated dynamically by JS -->
+    </div>
+  </nav>
+
+  <!-- Toast Notice -->
+  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-40 glass-panel rounded-full px-4 py-2 text-xs text-amber-100 opacity-0 pointer-events-none transition-opacity duration-300"></div>
+
+  <script>const WN_DATA={"rooms":{"greathall":{"body":["f235dcf7f07f11d876a6d37e45c774ce7ee4a769eb41e59823512c89e18ff918"],"open":["972e853ebc4482f4788ed9460cd3cd51cbff5699935588679f9474c788df5f00","342f5e9ba63d092abbc258367db11e10cbc1e54abb78dadea95386128262f520","93f53f8068ea14ee490a478e10ae044a98deb2f4fcef49820c02fa3244cb42bb","b046660061e6d8564a6d02f52ae2e30154099f4bdb69544ba3ff46cedf01b5fd","c51a4bf3e7a70af3569398152f8a77fb78724779fbc2678be0337d05a5c48f0a","8176836a22d61d3badf4b4a490343ad0c0281b9c72a2b731a8006db4dc252539","843974f0d191eea32ff746254f077de95d6a770cd28a3eeeec8a1b3c48d9d080"],"more":["1f4efa1919126af2f413318148f79b8abc743ad37d43824d1b7c8616b0d01c29","2b85196ea1333aa181ed615cb171112aa76272bd2021f17cfb8706264ff057e0","1ec48b5833abe1587ada07efdb0acbe6ae03f5ce89b255661f65e33781831a99","d11f14515e4868bacb538d7a6db90fbda36dc952b1df6460b0c05ea6b148f75c","faafc16bb9bc862c7bdd29b94226ae40a435cc350f61f78335e6d2b0c3f3d837","68155d17b99de40500a31f67974cce3852bd1ca8be3072b2df9d4bddaad110c4","16765912bf022af1cedbf4561ee8d59d65fbfdd00a36f0d320d32aa7ebdebfef","c7380151d9f862a7a4bb35a75d85fe395fffdc690b72ac744eb5649e7ec6b8d2","cb5a9076d06fd824800cbdc442cdd99f664d83793f02c6ffc51ac46df13790af","17ea57236ea2fb93ecd1e0735ccfa9838c9b5f0ce0c6ad19fedf02cfcfee627a","273fe69e159bbccc1d17d21c74a63cf94bdb3a87a1966f95c1573080d8c09e9a","0e2903c1b68dcfcdaae21c8aa3d61637e9c9b84b9b33d604f6b8546723c22025","8bb83dbb6c08b95ec972844b6ac91db167965fbf54e22173e54b6f81eb993a44","350767a3e39e3f182b2ebc697eeb02bbeb9907360b256bc1e2f7faab93141b55","6a335e2cc9516b177f10fdf90f89132bc31bd2e5826873df6ad61f1d7e964c4c","d7637dbe584b5c7a9844bc02346783d870ea09a86f3d5c704f4e8d1eaefb882f","5a61a68a9e3b317ce7123e38be060a11b89b882bb4ea70bb08b6afdc854544fc","63e2f0785126ccb4d0de5ce13e1b98f6b83d079bd974f6243407658672e977c9","7f7f9e64213c762663d1b1aa9ae429bb401f4c319b4c58211a89c22a9433b9e4","f9554b91a360a557c3fcae683a8171a3cc3cfa93acb3c9163fd3f440fbf19cd6","e75398f03263bcc28cae59b79654005ca0d0d23dab47353242a9d0f90215183d","8dcfffc7c03529296ffae49fbb5de56f29de1dba205beae38793e95727bf79b6","a66e151e30273c3767b88a2dad5cb1ba8568ea21b0bb66f5fef7f2f52f33fdf9","a0eafa99d61f0c1bc7f94915bdaa94ed85d52a29df32bc61f55609eb7f4eabc1","8aeb24f01a263fdcafb673cb2f469253d506e164e33b0799664eb05bb4fff17b","4b0498921e304019ef4aab320bcf697da318716304a5e2d5a2f9cec9553886cc","da39fc6959176b1461a9500e46fdc1f205721e465d0ec6accdeb4d3b3bd3f450","7da2598cd3c6c7c2209b6b9d0b1db1aea22ade66534f323d85e1c46606c527c8"]},"grandtower":{"body":["eb1f387e304923765296528b8e16f020ea400777b687132f6fa345d2cb3c7cff"],"open":["8e15092e4914f80cbe78b12b4292d65066230c6764f433212f12f4af7b44b4a4","c7de2c45ee9d5d445e3fe76f98248b57269a2e15d126be7268973fbd977f937e","fa95a1ba00659b2cc9d1be675d92fdfc9d1449886bfd6e0b1191900051d49996","9dd700a3dca3f000078b7a8b40a4ce08b0b1567706be50859055323414e08416","d1bb53350f8f44d57b8a4ee7c7195649c13f8ac29001993f8a6880942a5444a1","0e9acd00fd19b88a9d11a0fe1588048928e61e29c6528a0c5b77b411df3e2bcc","abc309c4894784a90933a70aedff2269079849752c3f328d6be219f5de20810e","eec427d7a725791e563d99eb241ba513749e18cebba18b0fbfd953a98849d2ba","ddd442f5f2baf178475b8e5ba729335a6a4abcfb8170a1fb52f8c66818c5262b","24516305d1cc15ee343668ff83044a65b0ae948298b222fa4d99be0d945cd132"],"more":[]},"astronomy":{"body":["70493a27a57463be8d3bb54c0d4821e86fd55aa2af09b8c7ce42ec4645944e98"],"open":["71124865ddfc4641bd995983f8e97964bea441b57a536cdebb3545c3cc716e25","dcae5de11e748e0414f88f3f53bd4d931ee27cb3d3597027fb98d4ef1b992327","c011e00b8ba24b6424bbd01955c8e30cf42d42b1b135bd953a4f649c73c60384","54d5c99392cfc75dda6bd7c774a9ca01b5775e80d52aa81ea8fe968a8ec2ff86","a795cde31e1c6a30bb8b39259b9c0a5b7384492897c04e1b142b193806b0ffb5","45046075f5dce339afb2a5995bc8cb38a6faecea056dfc3a2ca48f8a0b885f3e","1c4022c90d5f996b149a48914b6a18609c227da0de433000c21909fe584121f9","c22c275341590acba09f5fb421be90e65fcdc7630341a14d748cd09109a57c5e","4671f636afc3adbdbdb65f7c38c66d66eb7352aad43af4f68f1477bb7af47357"],"more":[]},"viaduct":{"body":["41f3c663980988736936901b5a4bd88898be14976e0f5541ba16882c48f341ee"],"open":["ef034ac8b739c732911630993320587284f59e0afda7998c7f24f8acc98b0902","65b4b09961159547d9cb54b11a28bb1a8d90ef5cf5ae9a6bc9f26448a33f019e","145b145695a32d81f74ef7f56a4d05bcb53a7a80e12e73ffe1400a4bfe704e5f","f14e97337135ed781fbb7e7f1947764440475137704d46382bb1b59ecff83681","574e28027e1872037187a0e7fca85ff9633b567655c83152d5f01281f24a3a09","b3385dee19506e4993bf0258ab4687acbc2b2cad54175eeaacd335adc45c4395","c0b89bba5aea09f35cf3ad7868e7e8fba82a7b5a2a1686744be1e261a048c35d","f81d4e662e9edcb64403149084d295716ffa23c3ad20a1cb73137d68b8356543","1f2cd6bf7e44f0e32da61ea0df2b02faa983b3b604e84d9ed69daa5da2bab5b1","f5b2d6e73ae459ad22a90c94663ca69fb78bbac5767d9a5f35ac55fc9abad0b4","5e93d27df1dc11ab92823eb7a01d3448bd9cf3edc0f3531390b343762c34cdf4"],"more":["3fc844a1ad48179dd93a2db605d94c100212eaf198c9b74086ad910cba75e26d","f3522910884e6bf9ad505f066f58b787f1422cd12aa8f7e7c37df1ba53ac2a14","ed0f18b35a379bdbf7d23a37fdb15733520ff0957a78e0d77eeb90292f3b4aba","d76c422a2900888331ebd3a8a03e5ff38f6e616f306f7bfd1341186a2449bfa6","b44be91604caf4a52ea67d435f0bc0d3815762185f6ed16e0c35c857e6fb03cc","8536e25e344ac51932078477a401073fea06e6db5246bc8bf5870cf4e210f173","5f56d5e0a5a3f44c4ed4033080570fcd3de6e12777d41457da7b72a160daf07a","ccd1906fec22ccda39851ce4f95cd220899d4aa63c92acf4c31ba5caef15865b","bbdba473311d5b9c63da8702196e9e837c3a6ad943975a2d79f16996096be875","0b17d23c463d4b93b5dfb73d9fe1301266da277c7b6f180c4cd9d5bd36d41158","2261fbebcfc2c3f5d5f060e1463f2db3e23fa968874f5e85766c5d9b82532745","11b67bae45126921793a4a320b112439186de738ed6596ff4a1374d8c4ff220a","421be4194e0b16b14a4d8063156b8b510c507577d2fa20fa457e41ded31f8114","f8f7f7061454e6ae381febb5d80df6e37229557eecd510e3ed0d82404534680f","2b174327746c3da79a6149b5cdbf445199e9edd8d10a27b75958712eaacaf564","931caaa883646d2ae932caadd4128a983251df7f0a0cadf214689a373e8f01d7","4e2d534b54b55a90ae692aec836c9314cc3bd67331ffb61c928da34e934f7db2","4721b2cfd5175829b47bd6718be82c33fee1bf6aeeef4875cc246279aaf365b9","e4d7b52ed3c0d9eeda20ec2d91fa905660a12c10a0b3cbefd97871bf14e2ae08","1c8ca6f13cd47f01a570c70bd5da9592b2a81ab7e7a4b35183ae470fb7d61840","a2d2011c8aa6113acc6d11f222af4e5ee976107a7e3559d305a78cb21dece616","952c2b46522c7ec12cbcedb3bd7f0afae0444485cbce67ba8defb122910cd9d4","5468fda636839457b6063737933eba224c8270018e3d6df5e46fa30cfe1db467","6906e5267e8ea065a744a60866bf0bc18be49b299121a0e2fe3f343fa05be221","86b2bb18946b84b21a264ec99295dfefe22922651411cb6b2b6dffa1c1591c80","ecca14298d4b968212c9d093d637562515ad53166904c88a9085d53ca87deba5","2e10c154ee2f82b12af202550a0b7cfa58e04c002508ecabc309fc95ed7ac7bf"]},"clocktower":{"body":["ee59c24169b6aef54e89246b104a91977f2d6b7da4729957ffc5c2416499339a"],"open":["8d515d976259e400349db4f186e87eea1e2a6b5515f8d54bba551745544d568c","8fe80e31e5b76e8301a8f6799d2e00b376bfb27ea3183f2fee4c7063b8d1337a","726b52e6a4fdb9be3ca78e5711c3b72685dcb2951d7e448ee351b9c4d9579c22","f7046f4020e852f52d6924e38545d296de5b58711409b4f77d101137d38b40e5","c80da97ac79e4495c21db32de5efa8164e6e7bfbc077f0cc1af8153382e11f19","d2a645f7371714f5c4da27a15da1832cba5cdab8894ef53764ee4450bc0947a0","821199cba1c188466f5d7341f33f640c0a7e2990374ba100af3c7073062962a3","0d03bcc457541f51841d78b8834aa14e14f772446df5ebfecac31534c2dc3b32","f2cd10ec636870b4af25a0c9e242d81e3eb92737b187c821bbf5e14b679ae2b8","148f48a10b0bb99b45bd661f363dbcb967f5cfa11b08fe5de76cd27ed9f89ce6","dd36e21d47f2e3c4e4f2854fedf3dae5cbc2eca7eebad1e77d44b8319595da76","f3cbf3a7d18347d58c5b1f61281741dd7d5a3dde5ab0ff153b7aea467f1dcf9c","e459fa4b8ce981ff38237ff948422db83987396a9ccf3e777c1b28f994b76466","81a0a64b5e5e2fbc2b1ecfb12f2a876f3aa9477e2a67a3cb63e1f56e518c85da"],"more":["2122fdf6057fb747187cde1b3e272b6cf88472e13c8e5eebf1d3e1e049787abd","669724dcde04a1e1bc601d1c808600b944b5f9ba5b9cc247bba61bdffcb9d10a","3b2ef669bc7ecc13dad183ca00169d1f6920d7fdded604f61d7b7a46d1877c6e","acf5c70edd41da463440c06314e1872f774aeb7ab987e434478aec179a472092","4bfb887dabd573f1a5bece27b08a3e46f0f5ad3070c90f40ad0d16fbd0411e99","ec765681a38a8cd88c501f31ebf0eb58ee52af8ff76063e068af3d049c0b9f89","e6a6a4b2475bc4b415e3866e134a38ce16924a7f92c0c794148adfc554034992","4f1ae4877c7c84c94198580c61198753e520fcb942b04185a80a6c84bbe6fe3f"]},"clocktower-live":{"body":["d696512bacb0eecc4cf25dc1f8b2664b553427eb6f2f047a97b7f9f34d03a434"],"open":["2122fdf6057fb747187cde1b3e272b6cf88472e13c8e5eebf1d3e1e049787abd","669724dcde04a1e1bc601d1c808600b944b5f9ba5b9cc247bba61bdffcb9d10a","3b2ef669bc7ecc13dad183ca00169d1f6920d7fdded604f61d7b7a46d1877c6e","acf5c70edd41da463440c06314e1872f774aeb7ab987e434478aec179a472092","4bfb887dabd573f1a5bece27b08a3e46f0f5ad3070c90f40ad0d16fbd0411e99","ec765681a38a8cd88c501f31ebf0eb58ee52af8ff76063e068af3d049c0b9f89","e6a6a4b2475bc4b415e3866e134a38ce16924a7f92c0c794148adfc554034992","4f1ae4877c7c84c94198580c61198753e520fcb942b04185a80a6c84bbe6fe3f"],"more":[]},"boathouse":{"body":["8efbc80c9c0a608d0399820755804cbd541624ef58a036421b7b5868a09ba0e3"],"open":["4f5f63869a23f6d6c3f5c4b5a1d71bf06914cdaa3835e29541cc7ad8c0932197","c8501c0d14a1218df9d12aa95b5fc280408ad7f20dc1b169d28c0c721b7a4ece","53618700def96a3cb19286f2c2b9a9b59a50bf576cd5f549c68dfc14c2cf09c8","c57096f78ed9922a2f7ad00f9ad8495694d17cf7e3366999b82fd9eb694a4833","6c967370b5e93550af8609c69ac84e14dc6e0d839f3fc058101d612a1baf501a","0e6551eb54bca4b82dc037adca2492a1e9c037344b706632ac7cde43b7e66ca0"],"more":[]},"quidditch":{"body":["2ab0452a53eeca4945f96624f03dc807f3bd0b351f0eb1d275401f2400a75527"],"open":["4bd9d70bd455ad26ca8eec3e14296a1dd36d5bd7a1abc43d82352a384261481b","db0497f9ad0dc7015ee4c9e76be29aefe30f1198e0231bf069f5e5e5db820673","700fd2cc75b1ade1a9da57be9893fe2a13e99138ebc4539e5579e7c1bc2951be","028acbd3653ee92fa4bb4c84395bf880c34033a4740fc52141c2c2756358228d","9112eeb271bde5c1f5313f90e4a6ff81f43a16f9c6ad09e56a53659a5b809b4d","3fdfca27248ace336bc07cb433ed612907215e0fa579171d2ee2291f2eca9286","c7987aadcbbe74b04674a1a5d91f13ba7d1c9841bad69f189f80898c2738d6a5","099323547819ad3995714a1d06ac91f86bc4e6bd0dc634cdfcdf510ef58d7e4e"],"more":[]},"hagrid":{"body":["326dbfc18cee23be25a448bdbbbb940616925f7d0237cd8061e9a8f660726461"],"open":["e53d08f5f71f81c31559c5194566e1674e16717339273d626e793bc32b9dcee8","bec9ce847fb03993631aaed0c75bcbc9d5d0aabba94a6323a37f33704e9e1b8f","a9603f695a912872732392a121f858ba35fa1c640a2bdf2ab754aa72639d60de","6cd4d44d48ed10a83dcd1e93de547773a2e1ef1ce69ec88ef616d10d628ea543","ac878c186c545c993ad6f8257246cc412da25d9984cb6609650931985be5d49c"],"more":[]}},"base":{"castle.gz":["9d09d5b9bea2eb8b69e6507933690b0db35137940949dda7a65edcf0ea1a3c1b","6cf42694083ba4df92f5f5c2da13395598fc3db5086b8a2858921c3f5622dabf"],"shading.uv.gz":["99a6b20fb91af6533711e8775ce7dad1b7491dbed4b81f27f66aa0d4f6fcf1f4"],"atmosphere.jpg":["68f768b0fe83634f3c4ebf69e724840f931dcff0248b7d803c382a5ce4521484"],"irradiance.png":["8e0739499ab89f054c08aab40141fbb0266816577c6d819f15bc29a888ab2c44"],"sunlight.jpg":["38afd0997fbdb6abc7b26ac6fb5dee8f342f39eb619bf25279cb2e53d79f3757"],"clouds.jpg":["c8e606caa8c981add4082547ff57739ae11f277c759f97f9920a0d6f8389daae"],"canopy.png":["bcd62b45ad14ae11fd361168ecee7e73367697d5b3782720b2b9ee580eecbe0b"]},"hd":{"atmosphere.jpg":["ba345e0ac5bc0023be5ca4a0a9b4a9a6ea55eea49d81e3056179b92327457248"],"irradiance.png":["52dafee0dd3a8935c3845ee98e911e8fb53103a6e782ca69d791931052740eaf","3d5b58aadf7a700fbeb3aba9018560670fecaa9b2c1ff0895c0672ef9eafd416","dd975724a69b3056beb2d280f9ceb428a1b9c7b926117f666c8bc393c468802d","228b6fb78ad77125fc58fcc0e1a33ca4e89ba917f53a446d317754d045110460","fe11beb68a0974132331d279b69623e707ce205197989fda013b0e0252c71fb6","ed67b02c42520f985be69910d1de1d279eadae2ae35bbfe5c59d1a7264115794"],"sunlight.jpg":["1c243572d76d3cdd854183081851c4e43d7cf39bd3505f7027e7cdfce8b6a624","48f3909eb7d5463304dd1ca788105e19928438adae0e60802361dcfb9c0abba3","dee5902a58e683b5d745d2b806829be80a4b9ec82c083a581c15eeb4e4084443","bf64cf6f3ebb884595ff83dab3adc8d5f72439e39a94534177bdf7a7ec4cf6b3"],"clouds.jpg":["b5a0224eb508595513dc35dab325a853e5dc8ec4b59a3aa0f0f8b590f3f7a161"],"canopy.png":["f433334b00e6af8574af2c7452cb208e9c9861c9871dd6e0c338a5bad16a3405"]},"size":{"9d09d5b9bea2eb8b69e6507933690b0db35137940949dda7a65edcf0ea1a3c1b":1572864,"6cf42694083ba4df92f5f5c2da13395598fc3db5086b8a2858921c3f5622dabf":896130,"99a6b20fb91af6533711e8775ce7dad1b7491dbed4b81f27f66aa0d4f6fcf1f4":248575,"68f768b0fe83634f3c4ebf69e724840f931dcff0248b7d803c382a5ce4521484":20900,"ba345e0ac5bc0023be5ca4a0a9b4a9a6ea55eea49d81e3056179b92327457248":1269530,"8e0739499ab89f054c08aab40141fbb0266816577c6d819f15bc29a888ab2c44":340350,"52dafee0dd3a8935c3845ee98e911e8fb53103a6e782ca69d791931052740eaf":1572864,"3d5b58aadf7a700fbeb3aba9018560670fecaa9b2c1ff0895c0672ef9eafd416":1572864,"dd975724a69b3056beb2d280f9ceb428a1b9c7b926117f666c8bc393c468802d":1572864,"228b6fb78ad77125fc58fcc0e1a33ca4e89ba917f53a446d317754d045110460":1572864,"fe11beb68a0974132331d279b69623e707ce205197989fda013b0e0252c71fb6":1572864,"ed67b02c42520f985be69910d1de1d279eadae2ae35bbfe5c59d1a7264115794":521884,"38afd0997fbdb6abc7b26ac6fb5dee8f342f39eb619bf25279cb2e53d79f3757":251798,"1c243572d76d3cdd854183081851c4e43d7cf39bd3505f7027e7cdfce8b6a624":1572864,"48f3909eb7d5463304dd1ca788105e19928438adae0e60802361dcfb9c0abba3":1572864,"dee5902a58e683b5d745d2b806829be80a4b9ec82c083a581c15eeb4e4084443":1572864,"bf64cf6f3ebb884595ff83dab3adc8d5f72439e39a94534177bdf7a7ec4cf6b3":902312,"c8e606caa8c981add4082547ff57739ae11f277c759f97f9920a0d6f8389daae":51382,"b5a0224eb508595513dc35dab325a853e5dc8ec4b59a3aa0f0f8b590f3f7a161":872531,"bcd62b45ad14ae11fd361168ecee7e73367697d5b3782720b2b9ee580eecbe0b":59170,"f433334b00e6af8574af2c7452cb208e9c9861c9871dd6e0c338a5bad16a3405":966235,"7b3e8fc6f432b241eed4980af00da53a09a328cfc6fd99521c2117b53ed46b9c":148741,"f235dcf7f07f11d876a6d37e45c774ce7ee4a769eb41e59823512c89e18ff918":36759,"972e853ebc4482f4788ed9460cd3cd51cbff5699935588679f9474c788df5f00":1572864,"342f5e9ba63d092abbc258367db11e10cbc1e54abb78dadea95386128262f520":1572864,"93f53f8068ea14ee490a478e10ae044a98deb2f4fcef49820c02fa3244cb42bb":1572864,"b046660061e6d8564a6d02f52ae2e30154099f4bdb69544ba3ff46cedf01b5fd":1572864,"c51a4bf3e7a70af3569398152f8a77fb78724779fbc2678be0337d05a5c48f0a":1572864,"8176836a22d61d3badf4b4a490343ad0c0281b9c72a2b731a8006db4dc252539":1572864,"843974f0d191eea32ff746254f077de95d6a770cd28a3eeeec8a1b3c48d9d080":721786,"1f4efa1919126af2f413318148f79b8abc743ad37d43824d1b7c8616b0d01c29":1572864,"2b85196ea1333aa181ed615cb171112aa76272bd2021f17cfb8706264ff057e0":1572864,"1ec48b5833abe1587ada07efdb0acbe6ae03f5ce89b255661f65e33781831a99":1572864,"d11f14515e4868bacb538d7a6db90fbda36dc952b1df6460b0c05ea6b148f75c":1572864,"faafc16bb9bc862c7bdd29b94226ae40a435cc350f61f78335e6d2b0c3f3d837":1572864,"68155d17b99de40500a31f67974cce3852bd1ca8be3072b2df9d4bddaad110c4":1572864,"16765912bf022af1cedbf4561ee8d59d65fbfdd00a36f0d320d32aa7ebdebfef":1572864,"c7380151d9f862a7a4bb35a75d85fe395fffdc690b72ac744eb5649e7ec6b8d2":1572864,"cb5a9076d06fd824800cbdc442cdd99f664d83793f02c6ffc51ac46df13790af":1572864,"17ea57236ea2fb93ecd1e0735ccfa9838c9b5f0ce0c6ad19fedf02cfcfee627a":1572864,"273fe69e159bbccc1d17d21c74a63cf94bdb3a87a1966f95c1573080d8c09e9a":1572864,"0e2903c1b68dcfcdaae21c8aa3d61637e9c9b84b9b33d604f6b8546723c22025":1572864,"8bb83dbb6c08b95ec972844b6ac91db167965fbf54e22173e54b6f81eb993a44":1572864,"350767a3e39e3f182b2ebc697eeb02bbeb9907360b256bc1e2f7faab93141b55":1572864,"6a335e2cc9516b177f10fdf90f89132bc31bd2e5826873df6ad61f1d7e964c4c":1572864,"d7637dbe584b5c7a9844bc02346783d870ea09a86f3d5c704f4e8d1eaefb882f":1572864,"5a61a68a9e3b317ce7123e38be060a11b89b882bb4ea70bb08b6afdc854544fc":1572864,"63e2f0785126ccb4d0de5ce13e1b98f6b83d079bd974f6243407658672e977c9":1572864,"7f7f9e64213c762663d1b1aa9ae429bb401f4c319b4c58211a89c22a9433b9e4":1572864,"f9554b91a360a557c3fcae683a8171a3cc3cfa93acb3c9163fd3f440fbf19cd6":1572864,"e75398f03263bcc28cae59b79654005ca0d0d23dab47353242a9d0f90215183d":1572864,"8dcfffc7c03529296ffae49fbb5de56f29de1dba205beae38793e95727bf79b6":1572864,"a66e151e30273c3767b88a2dad5cb1ba8568ea21b0bb66f5fef7f2f52f33fdf9":1572864,"a0eafa99d61f0c1bc7f94915bdaa94ed85d52a29df32bc61f55609eb7f4eabc1":1572864,"8aeb24f01a263fdcafb673cb2f469253d506e164e33b0799664eb05bb4fff17b":1572864,"4b0498921e304019ef4aab320bcf697da318716304a5e2d5a2f9cec9553886cc":1572864,"da39fc6959176b1461a9500e46fdc1f205721e465d0ec6accdeb4d3b3bd3f450":1572864,"7da2598cd3c6c7c2209b6b9d0b1db1aea22ade66534f323d85e1c46606c527c8":1315758,"eb1f387e304923765296528b8e16f020ea400777b687132f6fa345d2cb3c7cff":12407,"8e15092e4914f80cbe78b12b4292d65066230c6764f433212f12f4af7b44b4a4":1572864,"c7de2c45ee9d5d445e3fe76f98248b57269a2e15d126be7268973fbd977f937e":1572864,"fa95a1ba00659b2cc9d1be675d92fdfc9d1449886bfd6e0b1191900051d49996":1572864,"9dd700a3dca3f000078b7a8b40a4ce08b0b1567706be50859055323414e08416":1572864,"d1bb53350f8f44d57b8a4ee7c7195649c13f8ac29001993f8a6880942a5444a1":1572864,"0e9acd00fd19b88a9d11a0fe1588048928e61e29c6528a0c5b77b411df3e2bcc":1572864,"abc309c4894784a90933a70aedff2269079849752c3f328d6be219f5de20810e":1572864,"eec427d7a725791e563d99eb241ba513749e18cebba18b0fbfd953a98849d2ba":1572864,"ddd442f5f2baf178475b8e5ba729335a6a4abcfb8170a1fb52f8c66818c5262b":1572864,"24516305d1cc15ee343668ff83044a65b0ae948298b222fa4d99be0d945cd132":233626,"70493a27a57463be8d3bb54c0d4821e86fd55aa2af09b8c7ce42ec4645944e98":23685,"71124865ddfc4641bd995983f8e97964bea441b57a536cdebb3545c3cc716e25":1572864,"dcae5de11e748e0414f88f3f53bd4d931ee27cb3d3597027fb98d4ef1b992327":1572864,"c011e00b8ba24b6424bbd01955c8e30cf42d42b1b135bd953a4f649c73c60384":1572864,"54d5c99392cfc75dda6bd7c774a9ca01b5775e80d52aa81ea8fe968a8ec2ff86":1572864,"a795cde31e1c6a30bb8b39259b9c0a5b7384492897c04e1b142b193806b0ffb5":1572864,"45046075f5dce339afb2a5995bc8cb38a6faecea056dfc3a2ca48f8a0b885f3e":1572864,"1c4022c90d5f996b149a48914b6a18609c227da0de433000c21909fe584121f9":1572864,"c22c275341590acba09f5fb421be90e65fcdc7630341a14d748cd09109a57c5e":1572864,"4671f636afc3adbdbdb65f7c38c66d66eb7352aad43af4f68f1477bb7af47357":133797,"41f3c663980988736936901b5a4bd88898be14976e0f5541ba16882c48f341ee":76023,"ef034ac8b739c732911630993320587284f59e0afda7998c7f24f8acc98b0902":1572864,"65b4b09961159547d9cb54b11a28bb1a8d90ef5cf5ae9a6bc9f26448a33f019e":1572864,"145b145695a32d81f74ef7f56a4d05bcb53a7a80e12e73ffe1400a4bfe704e5f":1572864,"f14e97337135ed781fbb7e7f1947764440475137704d46382bb1b59ecff83681":1572864,"574e28027e1872037187a0e7fca85ff9633b567655c83152d5f01281f24a3a09":1572864,"b3385dee19506e4993bf0258ab4687acbc2b2cad54175eeaacd335adc45c4395":1572864,"c0b89bba5aea09f35cf3ad7868e7e8fba82a7b5a2a1686744be1e261a048c35d":1572864,"f81d4e662e9edcb64403149084d295716ffa23c3ad20a1cb73137d68b8356543":1572864,"1f2cd6bf7e44f0e32da61ea0df2b02faa983b3b604e84d9ed69daa5da2bab5b1":1572864,"f5b2d6e73ae459ad22a90c94663ca69fb78bbac5767d9a5f35ac55fc9abad0b4":1572864,"5e93d27df1dc11ab92823eb7a01d3448bd9cf3edc0f3531390b343762c34cdf4":854284,"3fc844a1ad48179dd93a2db605d94c100212eaf198c9b74086ad910cba75e26d":1572864,"f3522910884e6bf9ad505f066f58b787f1422cd12aa8f7e7c37df1ba53ac2a14":1572864,"ed0f18b35a379bdbf7d23a37fdb15733520ff0957a78e0d77eeb90292f3b4aba":1572864,"d76c422a2900888331ebd3a8a03e5ff38f6e616f306f7bfd1341186a2449bfa6":1572864,"b44be91604caf4a52ea67d435f0bc0d3815762185f6ed16e0c35c857e6fb03cc":1572864,"8536e25e344ac51932078477a401073fea06e6db5246bc8bf5870cf4e210f173":1572864,"5f56d5e0a5a3f44c4ed4033080570fcd3de6e12777d41457da7b72a160daf07a":1572864,"ccd1906fec22ccda39851ce4f95cd220899d4aa63c92acf4c31ba5caef15865b":1572864,"bbdba473311d5b9c63da8702196e9e837c3a6ad943975a2d79f16996096be875":1572864,"0b17d23c463d4b93b5dfb73d9fe1301266da277c7b6f180c4cd9d5bd36d41158":1572864,"2261fbebcfc2c3f5d5f060e1463f2db3e23fa968874f5e85766c5d9b82532745":1572864,"11b67bae45126921793a4a320b112439186de738ed6596ff4a1374d8c4ff220a":1572864,"421be4194e0b16b14a4d8063156b8b510c507577d2fa20fa457e41ded31f8114":1572864,"f8f7f7061454e6ae381febb5d80df6e37229557eecd510e3ed0d82404534680f":1572864,"2b174327746c3da79a6149b5cdbf445199e9edd8d10a27b75958712eaacaf564":1572864,"931caaa883646d2ae932caadd4128a983251df7f0a0cadf214689a373e8f01d7":1572864,"4e2d534b54b55a90ae692aec836c9314cc3bd67331ffb61c928da34e934f7db2":1572864,"4721b2cfd5175829b47bd6718be82c33fee1bf6aeeef4875cc246279aaf365b9":1572864,"e4d7b52ed3c0d9eeda20ec2d91fa905660a12c10a0b3cbefd97871bf14e2ae08":1572864,"1c8ca6f13cd47f01a570c70bd5da9592b2a81ab7e7a4b35183ae470fb7d61840":1572864,"a2d2011c8aa6113acc6d11f222af4e5ee976107a7e3559d305a78cb21dece616":1572864,"952c2b46522c7ec12cbcedb3bd7f0afae0444485cbce67ba8defb122910cd9d4":1572864,"5468fda636839457b6063737933eba224c8270018e3d6df5e46fa30cfe1db467":1572864,"6906e5267e8ea065a744a60866bf0bc18be49b299121a0e2fe3f343fa05be221":1572864,"86b2bb18946b84b21a264ec99295dfefe22922651411cb6b2b6dffa1c1591c80":1572864,"ecca14298d4b968212c9d093d637562515ad53166904c88a9085d53ca87deba5":1572864,"2e10c154ee2f82b12af202550a0b7cfa58e04c002508ecabc309fc95ed7ac7bf":1042674,"ee59c24169b6aef54e89246b104a91977f2d6b7da4729957ffc5c2416499339a":23892,"8d515d976259e400349db4f186e87eea1e2a6b5515f8d54bba551745544d568c":1572864,"8fe80e31e5b76e8301a8f6799d2e00b376bfb27ea3183f2fee4c7063b8d1337a":1572864,"726b52e6a4fdb9be3ca78e5711c3b72685dcb2951d7e448ee351b9c4d9579c22":1572864,"f7046f4020e852f52d6924e38545d296de5b58711409b4f77d101137d38b40e5":1572864,"c80da97ac79e4495c21db32de5efa8164e6e7bfbc077f0cc1af8153382e11f19":1572864,"d2a645f7371714f5c4da27a15da1832cba5cdab8894ef53764ee4450bc0947a0":1572864,"821199cba1c188466f5d7341f33f640c0a7e2990374ba100af3c7073062962a3":1572864,"0d03bcc457541f51841d78b8834aa14e14f772446df5ebfecac31534c2dc3b32":1572864,"f2cd10ec636870b4af25a0c9e242d81e3eb92737b187c821bbf5e14b679ae2b8":1572864,"148f48a10b0bb99b45bd661f363dbcb967f5cfa11b08fe5de76cd27ed9f89ce6":1572864,"dd36e21d47f2e3c4e4f2854fedf3dae5cbc2eca7eebad1e77d44b8319595da76":1572864,"f3cbf3a7d18347d58c5b1f61281741dd7d5a3dde5ab0ff153b7aea467f1dcf9c":1572864,"e459fa4b8ce981ff38237ff948422db83987396a9ccf3e777c1b28f994b76466":1572864,"81a0a64b5e5e2fbc2b1ecfb12f2a876f3aa9477e2a67a3cb63e1f56e518c85da":858289,"2122fdf6057fb747187cde1b3e272b6cf88472e13c8e5eebf1d3e1e049787abd":1572864,"669724dcde04a1e1bc601d1c808600b944b5f9ba5b9cc247bba61bdffcb9d10a":1572864,"3b2ef669bc7ecc13dad183ca00169d1f6920d7fdded604f61d7b7a46d1877c6e":1572864,"acf5c70edd41da463440c06314e1872f774aeb7ab987e434478aec179a472092":1572864,"4bfb887dabd573f1a5bece27b08a3e46f0f5ad3070c90f40ad0d16fbd0411e99":1572864,"ec765681a38a8cd88c501f31ebf0eb58ee52af8ff76063e068af3d049c0b9f89":1572864,"e6a6a4b2475bc4b415e3866e134a38ce16924a7f92c0c794148adfc554034992":1572864,"4f1ae4877c7c84c94198580c61198753e520fcb942b04185a80a6c84bbe6fe3f":1496877,"d696512bacb0eecc4cf25dc1f8b2664b553427eb6f2f047a97b7f9f34d03a434":14953,"8efbc80c9c0a608d0399820755804cbd541624ef58a036421b7b5868a09ba0e3":13567,"4f5f63869a23f6d6c3f5c4b5a1d71bf06914cdaa3835e29541cc7ad8c0932197":1572864,"c8501c0d14a1218df9d12aa95b5fc280408ad7f20dc1b169d28c0c721b7a4ece":1572864,"53618700def96a3cb19286f2c2b9a9b59a50bf576cd5f549c68dfc14c2cf09c8":1572864,"c57096f78ed9922a2f7ad00f9ad8495694d17cf7e3366999b82fd9eb694a4833":1572864,"6c967370b5e93550af8609c69ac84e14dc6e0d839f3fc058101d612a1baf501a":1572864,"0e6551eb54bca4b82dc037adca2492a1e9c037344b706632ac7cde43b7e66ca0":368477,"2ab0452a53eeca4945f96624f03dc807f3bd0b351f0eb1d275401f2400a75527":22154,"4bd9d70bd455ad26ca8eec3e14296a1dd36d5bd7a1abc43d82352a384261481b":1572864,"db0497f9ad0dc7015ee4c9e76be29aefe30f1198e0231bf069f5e5e5db820673":1572864,"700fd2cc75b1ade1a9da57be9893fe2a13e99138ebc4539e5579e7c1bc2951be":1572864,"028acbd3653ee92fa4bb4c84395bf880c34033a4740fc52141c2c2756358228d":1572864,"9112eeb271bde5c1f5313f90e4a6ff81f43a16f9c6ad09e56a53659a5b809b4d":1572864,"3fdfca27248ace336bc07cb433ed612907215e0fa579171d2ee2291f2eca9286":1572864,"c7987aadcbbe74b04674a1a5d91f13ba7d1c9841bad69f189f80898c2738d6a5":1572864,"099323547819ad3995714a1d06ac91f86bc4e6bd0dc634cdfcdf510ef58d7e4e":522301,"326dbfc18cee23be25a448bdbbbb940616925f7d0237cd8061e9a8f660726461":17201,"e53d08f5f71f81c31559c5194566e1674e16717339273d626e793bc32b9dcee8":1572864,"bec9ce847fb03993631aaed0c75bcbc9d5d0aabba94a6323a37f33704e9e1b8f":1572864,"a9603f695a912872732392a121f858ba35fa1c640a2bdf2ab754aa72639d60de":1572864,"6cd4d44d48ed10a83dcd1e93de547773a2e1ef1ce69ec88ef616d10d628ea543":1572864,"ac878c186c545c993ad6f8257246cc412da25d9984cb6609650931985be5d49c":1248324,"4a233df693cb822de85ef912e55fd889b68046c0eda0c723b711a3485f87aab7":229476},"photos":{"cover":"img/cover-1c59384b350bab04.jpg","map":"img/map-ea20d961c77081b7.jpg","greathall":"img/greathall-32f57787bf6d264c.jpg","grandtower":"img/grandtower-71664595a3090687.jpg","astronomy":"img/astronomy-d54eba62b87d241c.jpg","viaduct":"img/viaduct-895b7b021b9628f7.jpg","clocktower":"img/clocktower-a9a870a6ffe99d1f.jpg","boathouse":"img/boathouse-ce2e4c44d191a291.jpg","quidditch":"img/quidditch-499cd69e96df95f3.jpg","hagrid":"img/hagrid-08b863949ca87f4d.jpg"},"vendor":["7b3e8fc6f432b241eed4980af00da53a09a328cfc6fd99521c2117b53ed46b9c"],"app":["4a233df693cb822de85ef912e55fd889b68046c0eda0c723b711a3485f87aab7"]};</script><script>'use strict';
+window.WN=(()=>{
+ const $=s=>document.getElementById(s),D=WN_DATA,scope=new URL('./',location.href);
+ const layers=new Map(),views=new Map(),base={},fallback=new Map();
+ const hashName=h=>new URL('a/'+h+'.bin',scope).href;
+ const asMB=n=>(n/1e6).toFixed(1);
+ const cabinet='winter-blocks-'+scope.pathname;
+ const save=navigator.connection?.saveData||/^(slow-2g|2g|3g)$/.test(navigator.connection?.effectiveType)||matchMedia('(max-width:760px)').matches;
+ const state={network:0,cache:0,attempts:0,damaged:0,opened:[],hd:[],cacheAPI:false,save:!!save};
+ let cacheJob,desktop,started=false,loaderController,improve,watch=null;
+ function cache(){
+  if(!cacheJob)cacheJob=(async()=>{try{const c=await caches.open(cabinet);state.cacheAPI=true;return c}catch{return null}})();
+  return cacheJob
+ }
+ const abort=()=>new DOMException('已离开场景','AbortError');
+ function check(signal){if(signal.aborted)throw abort()}
+ function pause(ms,signal){
+  check(signal);
+  return new Promise((resolve,reject)=>{
+   const cancel=()=>{clearTimeout(t);reject(abort())};
+   const t=setTimeout(()=>{signal.removeEventListener('abort',cancel);resolve()},ms);
+   signal.addEventListener('abort',cancel,{once:true})
+  })
+ }
+ async function valid(a,h){
+  if(a.byteLength!==D.size[h])return false;
+  const sig=new Uint8Array(await crypto.subtle.digest('SHA-256',a));
+  return Array.from(sig,x=>x.toString(16).padStart(2,'0')).join('')===h
+ }
+ // The inactivity watchdog restarts on each received segment. It never times the whole file.
+ async function transfer(url,h,signal,progress,reload,low){
+  const request=new AbortController(),cancel=()=>request.abort();
+  signal.addEventListener('abort',cancel,{once:true});
+  let timer;const arm=()=>{clearTimeout(timer);timer=setTimeout(cancel,20000)};
+  try{
+   arm();
+   const res=await fetch(url,{signal:request.signal,cache:reload?'reload':'default',credentials:'same-origin',priority:low?'low':'high'});
+   if(!res.ok)throw Error('下载失败 HTTP '+res.status);
+   let a;
+   if(res.body?.getReader){
+    const stream=res.body.getReader();a=new Uint8Array(D.size[h]);let n=0;
+    while(true){
+     const {value,done}=await stream.read();if(done)break;
+     arm();if(n+value.length>a.length){request.abort();throw Error('文件大小校验失败')}
+     a.set(value,n);n+=value.length;progress(n)
+    }
+    if(n!==a.length)throw Error('文件下载不完整')
+   }else{a=new Uint8Array(await res.arrayBuffer())}
+   clearTimeout(timer);
+   if(!(await valid(a,h))){state.damaged++;throw Error('文件校验失败')}
+   return a
+  }finally{clearTimeout(timer);signal.removeEventListener('abort',cancel)}
+ }
+ async function block(h,signal,report,low){
+  check(signal);
+  const url=hashName(h), jar=await cache();
+  let reload=false;
+  try{
+   const hit=await jar?.match(url);
+   if(hit){
+    const data=new Uint8Array(await hit.arrayBuffer());
+    if(await valid(data,h)){check(signal);state.cache+=data.length;report(data.length);return data}
+    state.damaged++;reload=true;await jar.delete(url)
+   }
+  }catch{check(signal)}
+  check(signal);
+  if(fallback.has(h)){const d=fallback.get(h);report(d.length);state.cache+=d.length;return d}
+  for(let attempt=0;attempt<4;attempt++){
+   check(signal);
+   if(attempt){
+    state.attempts++;
+    const wait=[0,850,2000,4300][attempt]+Math.random()*250;
+    report(0,'正在重新连接 · '+attempt+' / 3');
+    await pause(wait,signal)
+   }
+   try{
+    const data=await transfer(url,h,signal,report,reload||attempt>0,low);
+    state.network+=data.length;
+    let stored=false;
+    if(jar)try{await jar.put(url,new Response(data,{headers:{'Content-Type':'application/octet-stream'}}));stored=true}catch{}
+    if(!stored&&fallback.size<12)fallback.set(h,data);
+    check(signal);report(data.length);return data
+   }catch(err){
+    check(signal);
+    if(attempt===3)throw Error(!navigator.onLine?'网络已断开，重新连接后可继续加载。':String(err.message).includes('404')?'找不到资源，请刷新页面以获取新版本。':'下载中断或校验失败，可重试已中断的部分。')
+   }
+  }
+ }
+ async function batch(hashes,signal,notify,phase,low=false){
+  check(signal);
+  const list=[...new Set(hashes)],total=list.reduce((a,h)=>a+D.size[h],0);
+  const bytes=new Map(),partial=new Map(),local=new AbortController();
+  const stop=()=>local.abort();signal.addEventListener('abort',stop,{once:true});
+  let next=0,sum=0,last=0;
+  function advance(h,n,note){
+   sum+=n-(partial.get(h)||0);partial.set(h,n);
+   const now=performance.now();if(!note&&sum<total&&now-last<75)return;
+   last=now;
+   notify({pct:total?Math.floor(sum*100/total):100,done:sum,total,phase:note||phase})
+  }
+  async function worker(){
+   while(next<list.length){
+    const h=list[next++];check(local.signal);
+    const piece=await block(h,local.signal,(n,note)=>advance(h,n,note),low);
+    bytes.set(h,piece)
+   }
+  }
+  try{
+   await Promise.all(Array.from({length:Math.min(list.length,low?1:save?2:4)},worker));
+   check(signal);return hashes=>new Blob(hashes.map(h=>bytes.get(h)))
+  }catch(e){stop();throw e}
+  finally{signal.removeEventListener('abort',stop)}
+ }
+ async function unpack(blob,code=false){
+  const res=new Response(blob.stream().pipeThrough(new DecompressionStream('gzip')));
+  return code?res.text():res.arrayBuffer()
+ }
+ async function decodeImage(blob){
+  const img=new Image(),url=URL.createObjectURL(blob);
+  try{
+   img.decoding='async';
+   await new Promise((ok,fail)=>{img.onload=ok;img.onerror=()=>fail(Error('贴图解码失败'));img.src=url});
+   return img
+  }finally{URL.revokeObjectURL(url)}
+ }
+ function run(code){
+  const tag=document.createElement('script');tag.text=code;document.body.appendChild(tag);tag.remove()
+ }
+ const status=(msg,count='',percent=0)=>{
+  $('wn-status').textContent=msg;$('wn-count').textContent=count;$('wn-bar').value=percent
+ };
+ const format=p=>p.total?asMB(p.done)+' / '+asMB(p.total)+' MB':'';
+ const showRoom=p=>{
+  $('jn-message').textContent=p.phase;
+  const m=$('wn-meter');m.querySelector('progress').value=p.pct;m.querySelector('small').textContent=format(p)
+ };
+ function problem(e){
+  clearTimeout(watch);
+  if(!$('loading-overlay'))return;
+  console.warn('冬夜',e?.message);
+  const msg=e?.message||'';
+  status(/下载|网络|连接|版本|校验/.test(msg)?msg:'三维画面未能启动，可重试或切换到轻量图览。');
+  $('wn-retry').hidden=false;
+  $('wn-retry').onclick=()=>started||/版本/.test(msg)?location.reload():launch()
+ }
+ function galleryOnly(msg){
+  status(msg);$('wn-bar').hidden=true;$('wn-retry').hidden=true;
+  $('loading-overlay').querySelector('a').textContent='浏览城堡与八处地标　↗'
+ }
+ function hasGL(){
+  const canvas=document.createElement('canvas');let gl;
+  try{gl=canvas.getContext('webgl2');return !!gl}catch{return false}
+  finally{gl?.getExtension('WEBGL_lose_context')?.loseContext()}
+ }
+ async function adapter(){
+  if(!navigator.gpu)return false;
+  try{return !!(await Promise.race([navigator.gpu.requestAdapter(),new Promise(r=>setTimeout(()=>r(null),4500))]))}catch{return false}
+ }
+ async function launch(){
+  if(location.protocol==='file:'){galleryOnly('三维版请双击「本地预览」启动。这里可以直接看图。');return}
+  if(!window.isSecureContext||!window.crypto?.subtle){galleryOnly('三维版需要 HTTPS 或本机回环地址。');return}
+  if(!window.DecompressionStream||!window.AbortController||!$('journey').showModal||!hasGL()){
+   galleryOnly('当前浏览器不支持三维漫游，可在图览中查看全部地点。');return
+  }
+  if(navigator.serviceWorker){
+   navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).catch(()=>{});
+  }
+  loaderController?.abort();loaderController=new AbortController();
+  $('wn-retry').hidden=true;
+  try{
+   status('正在展开黑湖雪夜…');
+   const ids=[...D.vendor,...D.app,...Object.values(D.base).flat()];
+   const grab=await batch(ids,loaderController.signal,p=>status(p.phase,format(p),p.pct),'正在载入城堡与雪松林');
+   status('正在点亮塔楼与回廊…','100%',100);
+   for(const [name,keys] of Object.entries(D.base))base[name]=grab(keys);
+   const [vendor,app]=await Promise.all([unpack(grab(D.vendor),true),unpack(grab(D.app),true)]);
+   watch=setTimeout(()=>problem(Error('启动超时')),90000);
+   started=true;run(vendor);if(!window.THREE)throw Error('Three');run(app)
+  }catch(e){if(e.name!=='AbortError')problem(e)}
+ }
+ function painted(renderer,redraw,suspended){
+  clearTimeout(watch);
+  state.firstMs=Math.round(performance.now());
+  const hd=$('wn-hd'),remaining=new Set(Object.keys(D.hd));
+  const limit=renderer.capabilities.maxTextureSize;
+  for(const name of Object.keys(base))delete base[name];
+  let work=null,user=false;
+  async function upgrade(manual=false){
+   if(manual)user=true;
+   if(work||!remaining.size||suspended())return;
+   work=new AbortController();const ctrl=work;
+   hd.disabled=true;
+   try{
+    for(const name of remaining){
+     if(suspended())throw abort();
+     if(name==='sunlight.jpg'&&!user&&!daylight())continue;
+     if(name==='atmosphere.jpg'&&limit<6400){remaining.delete(name);continue}
+     if(name==='clouds.jpg'&&limit<4096){remaining.delete(name);continue}
+     const get=await batch(D.hd[name],ctrl.signal,()=>{},'读取精细光影',true);
+     const img=await decodeImage(get(D.hd[name]));check(ctrl.signal);
+     const tex=layers.get(name);tex.dispose();tex.image=img;tex.needsUpdate=true;redraw();state.hd.push(name);
+     remaining.delete(name);await pause(45,ctrl.signal)
+    }
+    hd.textContent=remaining.size?'载入日照细节':limit<6400?'已适配纹理尺寸':'原尺寸光影已载入'
+   }catch(e){hd.textContent=e.name==='AbortError'?'继续载入精细光影':'重试精细光影'}
+   finally{work=null;hd.disabled=!remaining.size}
+  }
+  const daylight=()=>{const h=Number($('sun-slider').value);return h>4&&h<21};
+  let id;
+  function schedule(){
+   clearTimeout(id);
+   if(remaining.size&&(!save||user)&&!suspended()&&!document.hidden&&!location.hash.startsWith('#scene/'))
+    id=setTimeout(()=>{if(remaining.size&&!work&&!suspended()){hd.textContent='正在补充光影…';upgrade()}},1600)
+  }
+  improve={pause(){clearTimeout(id);work?.abort()},resume:schedule};
+  hd.onclick=()=>{clearTimeout(id);hd.textContent='正在补充光影…';upgrade(true)};
+  $('sun-slider').addEventListener('input',schedule);
+  $('weather-presets').addEventListener('click',schedule);
+  $('quality').addEventListener('change',()=>{if($('quality').value==='high')upgrade(true)});
+  addEventListener('online',schedule);
+  document.addEventListener('visibilitychange',()=>document.hidden?improve.pause():schedule());
+  if(remaining.size)schedule()
+ }
+
+
+ function claim(channel,win){
+  const v=views.get(channel);if(!v||v.frame.contentWindow!==win)throw Error('场景通道无效');
+  return v.access
+ }
+ function drop(channel){
+  const rec=views.get(channel);if(rec)for(const url of rec.urls)URL.revokeObjectURL(url);
+  views.delete(channel);$('wn-aux').hidden=true;
+  setTimeout(()=>{if(!views.size)improve?.resume()},320)
+ }
+ async function open({key,signal,channel,frame,container,query,event}){
+  improve?.pause();
+  const room=D.rooms[key],items=new Map(),urls=[],media=new Map();
+  const record={frame,urls};views.set(channel,record);
+  if(!desktop)desktop=adapter();
+  const gpu=await desktop;check(signal);
+  if(!gpu&&!['viaduct','clocktower','greathall'].includes(key)){
+   state.opened.push(key+'-photo');
+   const box=document.createElement('div');box.className='wn-photo';
+   const name=frame.title,cap=document.createElement('p');
+   cap.textContent='当前设备未启用 WebGPU，正在显示静态图览。';
+   const link=document.createElement('a');link.href='gallery.html#'+key;link.textContent='浏览其他地点 ↗';
+   const im=new Image();im.alt=name;im.src=D.photos[key];box.append(im,cap);cap.append('　',link);container.append(box);
+   signal.addEventListener('abort',()=>box.remove(),{once:true});
+   im.onload=()=>{if(!signal.aborted){event('ready');$('jn-action').hidden=true}};
+   im.onerror=()=>{if(!signal.aborted)event('failure',{reason:'网络连接中断，图览无法载入。'})};
+   return
+  }
+  const liveEntry=key==='greathall'&&gpu;
+  const ids=[...room.body,...room.open,...(liveEntry?room.more:[])];
+  const phase=key==='viaduct'?'正在载入石桥观赏机位':key==='clocktower'?'正在载入钟楼影像与景深':'正在展开'+frame.title;
+  const grab=await batch(ids,signal,p=>event('network',p),phase);
+  const [html,layout]=JSON.parse(await unpack(grab(room.body),true));check(signal);
+  async function absorb(group,get){
+   const file=get(room[group]);let offset=0;
+   for(const [id,len,mime] of layout[group]){
+    const blob=file.slice(offset,offset+len,mime==='bytes'?'application/octet-stream':mime);offset+=len;
+    if(mime==='bytes'){const piece=await blob.arrayBuffer();check(signal);items.set(id,new Uint8Array(piece))}
+    else{const url=URL.createObjectURL(blob);urls.push(url);media.set(id,url)}
+   }
+   if(file.size!==offset)throw Error('数据校验失败')
+  }
+  await absorb('open',grab);
+  if(liveEntry)await absorb('more',grab);
+  let later=liveEntry||!room.more.length?Promise.resolve():null;
+  async function more(){
+   if(later)return later;
+   const hint=$('wn-aux');
+   later=(async()=>{
+    try{
+     const read=await batch(room.more,signal,p=>{
+      if(signal.aborted)return;
+      hint.hidden=false;hint.textContent=p.phase+'　'+format(p)
+     },'正在载入实时模型');
+     await absorb('more',read);check(signal)
+    }catch(e){later=null;throw e}
+    finally{if(!signal.aborted)hint.hidden=true}
+   })();
+   return later
+  }
+  record.access={gpu,query:'?'+query.toString(),extra:more,bytes(s){
+   if(items.has(s))return items.get(s);
+   if(s.startsWith('WN_'))throw Error('缺少模型资源 '+s);
+   return Uint8Array.fromBase64?Uint8Array.fromBase64(s):Uint8Array.from(atob(s),c=>c.charCodeAt(0))
+  }};
+  check(signal);
+  event('render');state.opened.push(key);
+  frame.srcdoc=html.replace(/WN_open_\d+_END/g,k=>media.get(k)||k);
+  container.replaceChildren(frame)
+ }
+ addEventListener('online',()=>{if(!started&&$('wn-retry')&&!$('wn-retry').hidden)launch()});
+ setTimeout(launch,0);
+ return {state,showRoom,open,claim,drop,painted,problem,
+  layer:(key,t)=>layers.set(key,t),inflate:key=>unpack(base[key]),image:key=>decodeImage(base[key])}
+})();
+</script>
+</body>
+</html>
